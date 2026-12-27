@@ -59,10 +59,14 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 
 以中国普通护照持有人短期自由行为准。能在线申请，材料通常可自行准备的电子签或电子旅行授权，归入“简单电子签”。数月银行流水、资金证明及保险通常可自行准备。护照副本需认证的，保留电子签并在备注中明确写出。需要邀请函的，须确认有面向散客、可单独办理的常规服务。实质审核财力及回国约束力、要求特定担保人或尚未确认有简易途径的，保留其他适用分类及提示。个案仍可能补件或被拒。
 
-原 JSFiddle 有 43 个地区包含电子签记录（含与其他颜色重叠的记录），上版地图有 59 个，合并去重后复核了 63 个。本次保留原图的 38 个以及上版已修正的加蓬、伊拉克和巴基斯坦，合计 41 个。按所有适用分类统计，含同时符合落地签或第三国证件免签的目的地。完整名单见[数据测试](tests/data.test.mjs)。下表补充[初次核对记录](data/visa-review-2026-12-27.md)中电子签分类的变更依据。
+原 JSFiddle 有 43 个地区包含电子签记录，初次核对时有 59 个，合并去重后复核了 63 个。保留原图的 38 个以及加蓬、伊拉克和巴基斯坦，另补 4 个可用电子签停留更久的免签目的地。电子类共 45 地，其中 42 地显示简单电子签，肯尼亚、斯里兰卡、南非显示电子旅行授权。按所有适用分类统计，完整名单见[数据测试](tests/data.test.mjs)。下表补充[初次核对记录](data/visa-review-2026-12-27.md)中电子签分类的变更依据。
 
 | 目的地及资料 | 处理依据 |
 | --- | --- |
+| [泰国](<https://thaiconsulatela.thaiembassy.org/en/publicservice/tourist-visa-tourism-and-leisure-activities>) | [互免协定](<https://hochiminh.thaiembassy.org/th/content/agreement-between-the-government-of-the-kingdom-of>)限每次 30 天、每 180 天累计 90 天。可通过[泰国电子签系统](https://www.thaievisa.go.th/)自行办理 TR 签证，每次最多停留 60 天。 |
+| [阿曼](<https://evisa.rop.gov.om/visa-eligibility>) | 保留[14 天免签条件](<https://www.fm.gov.om/en/visitors/entry-visas/>)。阿曼皇家警察局的[电子签申请指南](<https://evisa.rop.gov.om/documents/10183/42859/Apply%2Bfor%2BVisa_v3.pdf#page=9>)将中国列入第一组，可申请无需当地担保人的 30 天 26B 电子签。 |
+| [贝宁](<https://sgg.gouv.bj/doc/decret-2023-489/download>) | 第 2023-489 号法令规定自首次入境起 90 天内累计免签 30 天。计划停留更久可[行前自行申请](<https://evisa.bj/faqs>)[90 天多次入境电子签](<https://evisa.bj/articles/costs-of-entry-visas-to-benin/8c948600-ca08-443e-bac9-33aae6583b54>)。 |
+| [莫桑比克](<https://evisa.gov.mz/requirements>) | [免签 30 天须提前办 eTA](<https://mz.china-embassy.gov.cn/lqfw/202603/t20260327_11882385.htm>)。官方平台明确免签旅客计划停留更久可另办[电子签](<https://evisa.gov.mz/tourist-visa.html>)，可申请 60 天或 90 天，须备财力、住宿和返程票等材料。 |
 | [澳大利亚](<https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600/tourist-stream-overseas>)、[新西兰](<https://www.immigration.govt.nz/process-to-apply/applying-for-a-visa/providing-evidence-and-documents-to-support-your-visa-application/genuine-intentions-to-visit-or-work-in-new-zealand/>) | 访客签审核财力和离境意愿。澳大利亚相关岛屿同样不标浅蓝。保留新西兰[从澳大利亚出发的 NZeTA 安排](<https://www.immigration.govt.nz/about-us/news-centre/easier-travel-from-australia-to-new-zealand-for-chinese-visitors/>)。 |
 | [哥伦比亚](<https://cancilleria.gov.co/en/node/26938>) | 电子签要求用近六个月的流水证明月收入至少达法定最低月薪的十倍，另需医疗保险。难度说明沿用[原文](<https://www.uscreditcardguide.com/china-visa-free-map/>)的申请反馈，未推算通过率。保留[有条件免签](<https://cancilleria.gov.co/normograma/compilacion/docs/resolucion_minrelaciones_5488_2022.htm>)，停留时间和过境签例外参考[中国领事服务网](<https://cs.mfa.gov.cn/zggmcg/ljmdd/nmz_657827/glby_658201/>)。 |
 | [巴林](<https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/type/visit-visa-two-weeks-single-entry/>) | 两周单次电子签需近三个月银行流水，显示至少1,000美元的稳定收入。保留简单电子签和落地签。 |

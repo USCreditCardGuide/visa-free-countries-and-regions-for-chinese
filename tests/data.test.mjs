@@ -157,9 +157,25 @@ test('additional routes keep visa-free priority and show the right conditions',(
 test('simple e-visas follow the reviewed list, including alternate routes',()=>{
   const simple=toAreas(records,codes,Date.parse('2026-12-27T00:00Z'))
     .filter(r=>r.policies.includes('evisa')).map(r=>r.id).sort();
-  assert.deepEqual(simple,'BH BT BW CI CM DJ EG ET GA GN GQ ID IQ JO KE KG KH LA LK MD MG MM MN MS MW NG NP PG PK RW SA SL ST TG TJ TZ UA UG VN ZA ZW'.split(' '));
+  assert.deepEqual(simple,'BH BJ BT BW CI CM DJ EG ET GA GN GQ ID IQ JO KE KG KH LA LK MD MG MM MN MS MW MZ NG NP OM PG PK RW SA SL ST TG TH TJ TZ UA UG VN ZA ZW'.split(' '));
   assert.equal(categories.evisa.title,'简单电子签');
   assert.match(at('BH','2026-12-27T00:00Z').note,/巴林国际机场.*14天或30天/);
+});
+
+test('longer stays add a separate e-visa option without changing the visa-free fill',()=>{
+  const limits={
+    TH:/免签.*30天.*180天.*90天.*电子签.*TR.*60天/,
+    OM:/免签.*14天.*返程机票.*住宿.*医疗保险.*旅费证明.*30天电子签.*26B/,
+    BJ:/首次入境.*90天内.*免签累计最多30天.*90天多次入境电子签/,
+    MZ:/免签.*30天.*至少提前48小时.*eTA.*60天或90天电子签/
+  };
+  for (const [id,pattern] of Object.entries(limits)) {
+    const a=at(id,'2026-12-27T00:00Z');
+    assert.deepEqual(a.policies,['visa_free','evisa'],id);
+    assert.equal(a.color,categories.visa_free.color,id);
+    assert.equal(a.detail,'免签、简单电子签',id);
+    assert.match(tooltipNote(a),pattern,id);
+  }
 });
 
 test('restored e-visas follow selected exemptions and precede visas on arrival',()=>{
