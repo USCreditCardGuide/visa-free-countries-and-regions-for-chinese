@@ -107,6 +107,28 @@ test('the four eligibility lists are independent and direct entry is labeled sep
   assert.equal(view('IQ').display,'evisa');
 });
 
+test('US destinations keep the EVUS reminder without repeating the green card label',()=>{
+  const byId=new Map(records.map(r=>[r.id,r]));
+  for (const code of ['US','GU','PR','VI','MP']) {
+    const record=byId.get(code);
+    assert.match(record.note,/十年期? B1、B2 或 B1\/B2 美签.*事先完成 EVUS 登记/,code);
+    assert.doesNotMatch(record.note,/按永久居民返美规定办理/,code);
+    assert.ok(record.also.includes('us_green_card'),code);
+  }
+  assert.match(byId.get('MP').fallbackNote,/EVS-TAP.*暂停/);
+});
+
+test('short notes keep alternate routes and requirements beyond the map label',()=>{
+  const byId=new Map(records.map(r=>[r.id,r]));
+  assert.match(byId.get('AD').labels.schengen_visa,/再次入境申根区/);
+  assert.match(byId.get('DE').note,/全申根区每180天累计最多90天/);
+  assert.match(byId.get('GP').note,/法国领馆签发.*多次入境.*6个月至5年/);
+  assert.match(byId.get('BI').note,/出发前.*在线申请落地签/);
+  assert.match(byId.get('LA').note,/电子签和落地签.*口岸不同/);
+  assert.match(byId.get('KE').labels.evisa,/eTA/);
+  assert.match(byId.get('SG').note,/30天.*SG Arrival Card/);
+});
+
 test('destination notes preserve stay limits, entry points and document requirements',()=>{
   const byId=new Map(records.map(r=>[r.id,r]));
   assert.match(byId.get('AO').note,/每次最多30天，每年累计最多90天/);
