@@ -85,7 +85,7 @@ test('the four eligibility lists are independent and direct entry is labeled sep
     const note=tooltipNote({...ar,display});
     assert.match(note,/B1\/B2、H-1B、O-1、O-3、J-1、J-2 等美签和美国绿卡免签/);
     assert.match(note,/F-1、F-2、H-4 等美签不免签/);
-    assert.match(note,/限旅游或商务，最多30天/);
+    assert.match(note,/最多30天/);
     assert.doesNotMatch(note,/配偶/);
   }
   assert.equal(view('AR','us_visa','us_green_card').display,'us_green_card');
@@ -105,4 +105,27 @@ test('the four eligibility lists are independent and direct entry is labeled sep
   assert.equal(view('KR','us_visa').display,null);
   assert.equal(view('SN').display,null);
   assert.equal(view('IQ').display,'evisa');
+});
+
+test('destination notes preserve stay limits, entry points and document requirements',()=>{
+  const byId=new Map(records.map(r=>[r.id,r]));
+  assert.match(byId.get('AO').note,/每次最多30天，每年累计最多90天/);
+  assert.match(byId.get('TR').note,/每180天内累计不超过90天/);
+  assert.match(byId.get('PH').note,/14天.*马尼拉和宿务指定机场.*2028年1月15日/);
+  assert.match(byId.get('HN').note,/至少还有效6个月.*报备并获批/);
+  assert.match(byId.get('MZ').note,/30天.*至少提前48小时/);
+  assert.match(byId.get('PG').note,/落地签仅限.*旅行社团队/);
+  assert.match(byId.get('DO').note,/旅游卡/);
+  assert.match(byId.get('CL').note,/不含 C 类过境签/);
+});
+
+test('the travel scope is shared, including when a filter is off or a new rule takes effect',()=>{
+  for (const record of records) {
+    for (const rule of [record,record.next].filter(Boolean)) {
+      for (const note of [rule.note,rule.fallbackNote].filter(Boolean)) {
+        // A tourist card is an entry document.
+        assert.doesNotMatch(note,/旅游(?!卡)|商务|受雇|参会|研讨会|工作签证|旅行目的|访洪目的/,record.id);
+      }
+    }
+  }
 });

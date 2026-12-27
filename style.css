@@ -61,7 +61,10 @@ main { position:relative; min-width:0; min-height:0; background:#fff }
 footer { font-size:12px; color:#566979; border-top:1px solid #e1e6ec; padding-block:10px }
 footer a { color:#155986; text-decoration:none }
 footer a:hover { text-decoration:underline }
-.embedded footer, :fullscreen footer, .short, .shrink, .is-full .expand { display:none }
+.embedded footer a, :fullscreen footer a, .short, .shrink, .is-full .expand { display:none }
+.embedded footer, :fullscreen footer {
+  justify-content:center; padding:0 8px 6px; border-top:0; font-size:11px
+}
 .is-full .shrink { display:inline }
 @media (max-width:570px) {
   header { padding:5px 8px }
