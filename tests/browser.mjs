@@ -59,6 +59,7 @@ try {
     const areas=frame.locator('path[data-id]');
     const markers=frame.locator('circle[data-id]');
     await areas.first().waitFor();
+    assert.ok((await frame.locator('#legend .base-keys span').allTextContents()).includes('简单电子签'));
     assert.equal(await areas.count(),regions.length);
     assert.equal(await frame.locator('#country option').count(),regions.length+1);
     assert.deepEqual(await areas.evaluateAll(nodes=>Object.fromEntries(nodes.map(n=>[
@@ -143,11 +144,15 @@ try {
     const co=regions.find(a=>a.id==='CO');
     const after={...co,...appearance(co.id,co.policies,new Set(),co.labels)};
     assert.equal(await frame.locator('#tooltip').innerText(),caption(after));
+    assert.equal(await frame.locator('path[data-id=CO]').getAttribute('fill'),'#DDE1E5');
+    assert.match(await tooltip.innerText(),/电子签.*数据点.*难/);
     if (!touch) {
       await frame.locator('#download').click();
       const download=page.waitForEvent('download');
       await frame.locator('[data-action=svg]').click();
       const exported=readFileSync(await (await download).path(),'utf8');
+      assert.ok(exported.includes('简单电子签'));
+      assert.ok(!exported.includes('电子签 / ETA'));
       for (const k of keys) assert.ok(!exported.includes(categories[k].title));
     }
     for (const k of keys) {
@@ -157,6 +162,11 @@ try {
     }
     for (const k of keys) await toggle(k);
     await verifySelection(keys);
+    for (const id of ['AU','NZ']) {
+      await frame.locator('#country').selectOption(id);
+      assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),'#DDE1E5');
+      assert.match(await tooltip.innerText(),/电子签.*实质审核/);
+    }
     await frame.locator('#country').selectOption('MX');
     const mx=regions.find(a=>a.id==='MX');
     assert.equal(await frame.locator('#tooltip').innerText(),

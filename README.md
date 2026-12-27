@@ -20,13 +20,13 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 | --- | --- | --- |
 | visa_free | 免签 | 绿 |
 | on_arrival | 落地签 | 深蓝 |
-| evisa | 电子签 / ETA | 浅蓝 |
+| evisa | 简单电子签 | 浅蓝 |
 | us_visa | 持美签免签 | 金黄 |
 | us_green_card | 持美国绿卡免签 | 青绿 |
 | ca_visa | 持加签免签 | 珊瑚红 |
 | schengen_visa | 持申根签免签 | 紫 |
 
-无条件免签始终显示绿色。其余地区优先显示已勾选的免签条件。若同时符合多个勾选条件，按 `display`、`also` 的顺序取首个匹配颜色，提示框列出所有匹配条件。未匹配时按同样的顺序回到原有电子签或落地签分类，均无则显示灰色。每项条件单独录入，不从其他证件推断。
+无条件免签始终显示绿色。其余地区优先显示已勾选的免签条件。若同时符合多个勾选条件，按 `display`、`also` 的顺序取首个匹配颜色，提示框列出所有匹配条件。未匹配时按同样的顺序回到简单电子签或落地签分类，均无则显示灰色。每项条件单独录入，不从其他证件推断。
 
 截至 2026 年 12 月 27 日，已核对原图合并后的 139 条记录并补充其他目的地。各地条件、资料链接、与原图的差异及特殊口径见[逐地区核对记录](data/visa-review-2026-12-27.md)。普通护照短期旅游以目的地当局最新规定为准。
 
@@ -34,6 +34,27 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 - 只需在灰色地区附提醒时，用 `display: null` 和非空的 `note`，不填其他分类。
 - 已确认生效日的规则可放入 `next`。其中 `from` 必须指定时区，其他字段完整描述届时替换的分类与说明。日期按目的地当地时间换算。页面初始加载、切回页面、到期后一分钟内都会检查。普通文本中的日期不会触发自动变色。到期后核实最新公告，移除已完成的切换并相应更新测试。
 - 修改数据时同步补充来源和适用范围。对单独国家的证件优惠逐条查证，保留有分歧的口径，不从一种证件推断另一种证件。
+
+## 简单电子签复核（2026 年 12 月 27 日）
+
+以中国普通护照持有人短期自由行的常规申请为准。可自行在线办理，通常只需护照、照片、机票、住宿等常规材料的电子签或电子旅行授权，归入“简单电子签”。抵达后核验、采指纹或贴签的，保留口岸要求。需要实质审核财力或回国约束力、材料认证、邀请担保、指定机构代办等情形，或无法确认有简单途径的，按其余适用条件着色，否则显示灰色。签证难度是编辑判断，个案仍可能补件或被拒。
+
+原 JSFiddle 有 43 个地区包含电子签记录（含与其他颜色重叠的记录），上版地图有 59 个，合并去重后复核了 63 个。本次保留原图的 28 个以及上版已修正的加蓬、伊拉克和巴基斯坦，合计 31 个。完整名单见[数据测试](tests/data.test.mjs)。下表补充[初次核对记录](data/visa-review-2026-12-27.md)中电子签分类的变更依据。
+
+| 目的地及资料 | 处理依据 |
+| --- | --- |
+| [澳大利亚](<https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600/tourist-stream-overseas>)、[新西兰](<https://www.immigration.govt.nz/process-to-apply/applying-for-a-visa/providing-evidence-and-documents-to-support-your-visa-application/genuine-intentions-to-visit-or-work-in-new-zealand/>) | 访客签审核财力和离境意愿。澳大利亚相关岛屿同样不标浅蓝。保留新西兰[从澳大利亚出发的 NZeTA 安排](<https://www.immigration.govt.nz/about-us/news-centre/easier-travel-from-australia-to-new-zealand-for-chinese-visitors/>)。 |
+| [哥伦比亚](<https://cancilleria.gov.co/en/node/26938>) | 申请要求包括财力证明。难度说明沿用[原文](<https://www.uscreditcardguide.com/china-visa-free-map/>)的申请反馈，未推算通过率。保留[有条件免签](<https://cancilleria.gov.co/normograma/compilacion/docs/resolucion_minrelaciones_5488_2022.htm>)，停留时间和过境签例外参考[中国领事服务网](<https://cs.mfa.gov.cn/zggmcg/ljmdd/nmz_657827/glby_658201/>)。 |
+| [巴林](<https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/type/visit-visa-two-weeks-single-entry/>) | 两周单次电子签要求银行流水，巴林国际机场落地签仍显示深蓝。 |
+| [吉尔吉斯斯坦](<https://m.bjnews.com.cn/detail/1761976291129254.html>)、[摩尔多瓦](<https://www.evisa.gov.md/Info/StateCuInvitatie/1000?c=en-US>) | 邀请函要求和适用范围因申请途径而异，保留各自的第三国证件免签。吉方另有[个人申请表](<https://www.evisa.e-gov.kg/images/turism_ts.pdf#page=1>)。 |
+| [安圭拉](<https://evisa.gov.ai/>)、[日本](<https://www.mofa.go.jp/j_info/visit/visa/visaonline.html?lv=true>)、厄瓜多尔 | 分别涉及雇主信、居住地和指定代办机构、可能的领事面谈。安圭拉保留第三国证件免签。 |
+| [尼日利亚](<https://immigration.gov.ng/info-center/tourism-visa-f5a/>)、[赤道几内亚](<https://www.equatorialguinea-evisa.com/tourist-visa.html>)、[巴布亚新几内亚](<https://ica.gov.pg/uploads/media/post_file_1672624-immigration-and-entry-permit-handbook-online.pdf#page=9>)、[加纳](<https://evisa.immigration.gov.gh/applicant-guide.html>)、[特立尼达和多巴哥](<https://foreign.gov.tt/documents/489315/896007/eVisas_Supporting_Documents_%E7%94%B5%E5%AD%90%E7%AD%BE%E8%AF%81%E6%89%80%E9%9C%80%E8%AF%81%E6%98%8E%E6%96%87%E4%BB%B6.pdf/4681e8a8-f710-a4b7-db7f-49dc09327ada#page=1>) | 常规申请要求银行流水或其他财力证明。 |
+| [圣赫勒拿](<https://evisa.sainthelena.gov.sh/faq/>)、[乌克兰](<https://mfa.gov.ua/en/e-visa>)、[纳米比亚](<https://na.china-embassy.gov.cn/chn/lsyw/lsbhyxz/202604/W020260428821885098451.pdf#page=7>)、[乍得](<https://evisa.td/>) | 需核实财力、保险或公证等材料。 |
+| [博茨瓦纳](<https://gov.bw/visa-applications/visa-application-tourism-visa?page=0>)、[布基纳法索](<https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-short-term-visa/>) | 申请材料分别涉及认证副本、体检证明。 |
+| [毛里塔尼亚](<https://mr.china-embassy.gov.cn/lsfw/zytz/202607/t20260717_11985414.htm>)、[南苏丹](<https://tradeinfohub.gov.ss/procedure/308/step/499>)、[圭亚那](<https://portal.gov.gy/services/SVC-A59EC2>) | 邀请函或当地担保人。 |
+| [索马里](<https://usa.mfa.gov.so/how-to-apply-somali-evisa-online/>)、[土库曼斯坦](<https://www.gov.uk/foreign-travel-advice/turkmenistan/entry-requirements>) | 未确认中国普通护照自由行的简易办理条件，保留办签和口岸提醒。 |
+| [刚果（金）](<https://cs.mfa.gov.cn/zggmcg/ljmdd/fz_648564/ggj_649497/zggslg_649551/>)、[莱索托](<https://www.homeaffairs.gov.ls/e-visa/>)、[尼泊尔](<https://nepaliport-new.immigration.gov.np/on-arrival/IO01>)、[津巴布韦](<https://zw.china-embassy.gov.cn//zjjbbw/fjxz/>) | 维持上次对原图的修正，前两者灰色，后两者落地签。 |
+| [加蓬](<https://cs.mfa.gov.cn/zggmcg/ljmdd/fz_648564/jp_649807/>)、[伊拉克](<https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/ylk_648128/rjjl_648138/>)、[巴基斯坦](<https://visa.nadra.gov.pk/Chinese_guide.pdf#page=4>) | 维持上版对原图的修正，出发前在线申请，具体入境要求见备注。 |
 
 ## 本地运行
 

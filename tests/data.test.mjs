@@ -93,11 +93,11 @@ test('the four eligibility lists are independent and direct entry is labeled sep
   assert.equal(view('AR','ca_visa','schengen_visa').display,null);
   assert.equal(view('CA','us_visa').display,null);
   assert.equal(view('CA','us_green_card').display,'us_green_card');
-  assert.equal(view('KG','us_green_card','ca_visa').display,'evisa');
+  assert.equal(view('KG','us_green_card','ca_visa').display,null);
   assert.equal(view('KG','schengen_visa').display,'schengen_visa');
   assert.equal(view('CL','ca_visa').display,'ca_visa');
   assert.equal(view('CL','schengen_visa').display,null);
-  assert.equal(view('CO','ca_visa').display,'evisa');
+  assert.equal(view('CO','ca_visa').display,null);
   assert.equal(view('CO','schengen_visa').display,'schengen_visa');
   assert.equal(view('MX','ca_visa','schengen_visa').display,'ca_visa');
   assert.match(view('DE','schengen_visa').detail,/凭申根签入境/);
@@ -105,6 +105,35 @@ test('the four eligibility lists are independent and direct entry is labeled sep
   assert.equal(view('KR','us_visa').display,null);
   assert.equal(view('SN').display,null);
   assert.equal(view('IQ').display,'evisa');
+});
+
+test('simple e-visas follow the reviewed list, including alternate routes',()=>{
+  const simple=toAreas(records,codes,Date.parse('2026-12-27T00:00Z'))
+    .filter(r=>r.policies.includes('evisa')).map(r=>r.id).sort();
+  assert.deepEqual(simple,'BT CI CM DJ EG ET GA GN ID IQ JO KE KH LA LK MG MM MN MS MW PK RW SA SL ST TG TJ TZ UG VN ZA'.split(' '));
+  assert.equal(categories.evisa.title,'简单电子签');
+  const bh=at('BH','2026-12-27T00:00Z');
+  assert.equal(bh.display,'on_arrival');
+  assert.match(bh.note,/巴林国际机场.*14天或30天/);
+});
+
+test('substantive review stays visible in gray and Colombia still follows the selected credentials',()=>{
+  const rules=toAreas(records,codes,Date.parse('2026-12-27T00:00Z'));
+  const byId=new Map(rules.map(r=>[r.id,r]));
+  const keys=['us_visa','us_green_card','ca_visa','schengen_visa'];
+  for (const id of ['AU','NZ','CC','CX','NF','JP']) {
+    assert.deepEqual(byId.get(id).policies,[],id);
+    assert.ok(tooltipNote(byId.get(id)),id);
+  }
+  for (const id of ['AU','NZ']) assert.match(tooltipNote(byId.get(id)),/电子签.*实质审核/);
+  assert.match(tooltipNote(byId.get('NZ')),/澳大利亚出发.*NZeTA/);
+  const co=byId.get('CO');
+  for (let mask=0;mask<16;mask++) {
+    const enabled=new Set(keys.filter((_,i)=>mask & (1<<i)));
+    const shown=appearance(co.id,co.policies,enabled,co.labels);
+    assert.equal(shown.display,['us_visa','us_green_card','schengen_visa'].find(k=>enabled.has(k))??null);
+    assert.match(tooltipNote({...co,...shown}),/停留90天.*入境时.*180天.*电子签.*数据点.*难/);
+  }
 });
 
 test('US destinations keep the EVUS reminder without repeating the green card label',()=>{
