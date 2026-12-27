@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { audience, contentTypes, maxBytes, ref, repo, route } from '../release.js';
+import { audience, contentTypes, maxBytes, ref, repo, route, mapAssets } from '../release.js';
 
 const env = process.env;
 if (env.GITHUB_REPOSITORY !== repo || env.GITHUB_REF !== ref || env.GITHUB_EVENT_NAME !== 'push') {
@@ -10,6 +11,14 @@ const files = Object.fromEntries(Object.keys(contentTypes).map(f => [f,readFileS
 const body = JSON.stringify({sha:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,number:env.GITHUB_RUN_NUMBER,files});
 const bytes=new TextEncoder().encode(body);
 if (bytes.length>maxBytes) throw Error('Release too large');
+// Don't switch readers to a build whose immutable basemap or zoom library
+// hasn't been staged on the same origin yet.
+for (const {path,hash} of mapAssets(files['map.js'])) {
+  const r=await fetch(new URL('/'+path,route),{redirect:'error',signal:AbortSignal.timeout(20000)});
+  if (!r.ok || !createHash('sha256').update(new Uint8Array(await r.arrayBuffer())).digest('hex').startsWith(hash)) {
+    throw Error('Missing or outdated map asset '+path);
+  }
+}
 const url=new URL(env.ACTIONS_ID_TOKEN_REQUEST_URL);
 url.searchParams.set('audience',await audience(bytes));
 const token=await fetch(url,{headers:{Authorization:'Bearer '+env.ACTIONS_ID_TOKEN_REQUEST_TOKEN},redirect:'error'});

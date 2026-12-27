@@ -51,41 +51,76 @@ try {
     });
     await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><iframe width="100%" height="570" style="border:0" allowfullscreen src="'+url+'"></iframe>');
     const frame=page.frames()[1];
-    const areas=frame.locator('path.amcharts-map-area');
+    const areas=frame.locator('path[data-id]');
+    const markers=frame.locator('circle[data-id]');
     await areas.first().waitFor();
     assert.equal(await areas.count(),records.length);
     assert.deepEqual(await areas.evaluateAll(nodes=>Object.fromEntries(nodes.map(n=>[
-      n.getAttribute('class').split('amcharts-map-area-').pop(),n.getAttribute('fill').toUpperCase()
+      n.dataset.id,n.getAttribute('fill')
     ]))),fills);
-    assert.ok(await frame.getByText('JS map by amCharts').isVisible());
-    await frame.waitForTimeout(450);
-    const first=frame.locator('.amcharts-map-area-'+records[0].id);
+    const locations=JSON.parse(readFileSync(resolve(root,(readFileSync('map.js','utf8').match(/assets\/world-[a-f0-9]+\.json/))[0]))).points;
+    const expected=records.filter(r=>locations[r.id]).map(r=>r.id);
+    assert.equal(await markers.count(),expected.length);
+    assert.equal(await frame.locator('[src*="vendor"],[href*="vendor"],#chartdiv line,#chartdiv polyline').count(),0);
+    const checks=await markers.evaluateAll(nodes=>nodes.map(el=>{
+      const r=el.getBoundingClientRect();
+      const x=r.left+r.width/2,y=r.top+r.height/2;
+      return [el.dataset.id,document.elementFromPoint(x,y)?.dataset.id,el.getAttribute('fill'),x,y];
+    }));
+    for (const [id,hit,fill,x,y] of checks) {
+      assert.equal(hit,id);
+      assert.equal(fill,fills[id]);
+      if (touch) {
+        await page.touchscreen.tap(x,y);
+        assert.equal(await frame.locator('#country').inputValue(),id);
+      }
+    }
+    if (!touch && checks.length) {
+      const [id,,,x,y]=checks[0];
+      await page.mouse.move(x,y);
+      assert.ok((await frame.locator('#tooltip').textContent()).includes(records.find(r=>r.id===id).zh));
+    }
+    const first=areas.first();
     const width=(await first.boundingBox()).width;
     if (touch) await frame.locator('#plus').tap();
     else await frame.locator('#plus').click();
-    await until(async () => (await first.boundingBox()).width > width * 1.5);
+    await until(async () => (await first.boundingBox()).width > width * 1.9);
     await frame.locator('#reset').click();
-    await until(async () => Math.abs((await first.boundingBox()).width - width) < width * .05);
+    await until(async () => Math.abs((await first.boundingBox()).width - width) < width * .01);
     if (!touch) {
+      for (const [type,header] of [['png','89504e47'],['jpg','ffd8ff'],['pdf','25504446'],['svg','3c737667']]) {
+        await frame.locator('#download').click();
+        const download=page.waitForEvent('download');
+        await frame.locator('[data-action='+type+']').click();
+        const bytes=readFileSync(await (await download).path());
+        assert.ok(bytes.toString('hex',0,4).startsWith(header));
+        if (type==='svg') assert.ok(bytes.toString().includes(categories.visa_free.title));
+      }
       await frame.locator('#download').click();
-      const download=page.waitForEvent('download');
-      await frame.getByText('PNG',{exact:true}).first().click();
-      assert.equal(readFileSync(await (await download).path()).subarray(1,4).toString(),'PNG');
+      await frame.locator('[data-action=draw]').click();
+      await page.mouse.move(160,210);
+      await page.mouse.down();
+      await page.mouse.move(260,240,{steps:8});
+      await page.mouse.up();
+      assert.equal(await frame.locator('#chartdiv path[stroke-linecap=round]').count(),1);
+      await frame.locator('#undo').click();
+      assert.equal(await frame.locator('#chartdiv path[stroke-linecap=round]').count(),0);
+      await frame.locator('#done').click();
     } else {
       for (const w of [320,360,844,390]) {
         await page.setViewportSize({width:w,height:650});
         await until(()=>frame.evaluate(w=>{
           const box=document.getElementById('legend').getBoundingClientRect();
-          const labels=[...document.querySelectorAll('#legend text')];
+          const labels=[...document.querySelectorAll('#legend span')];
           return innerWidth===w && document.documentElement.scrollWidth===w && labels.length===4 && labels.every(t=>{
             const r=t.getBoundingClientRect();
-            return r.left>=0 && r.right<=w && r.top>=box.top && r.bottom<=innerHeight;
+            return r.left>=0&&r.right<=w&&r.top>=box.top&&r.bottom<=innerHeight;
           });
         },w));
       }
     }
     assert.deepEqual(problems,[]);
-    console.log(touch?'Touch':'Desktop',records.length,'areas passed');
+    console.log(touch?'Touch':'Desktop',records.length,'areas and',checks.length,'dots passed');
     await page.close();
   }
 } finally {

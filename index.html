@@ -7,12 +7,7 @@
   <meta name="robots" content="noindex,follow">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./vendor/3.21.15/plugins/export/export.css">
   <link rel="stylesheet" href="./style.css">
-  <script defer src="./vendor/3.21.15/ammap.js"></script>
-  <script defer src="./vendor/3.21.15/worldHigh.js"></script>
-  <script defer src="./vendor/3.21.15/themes/light.js"></script>
-  <script defer src="./vendor/3.21.15/plugins/export/export.min.js"></script>
   <script type="module" src="./map.js"></script>
 </head>
 <body>
@@ -28,10 +23,25 @@
       <button id="download" title="导出地图" aria-label="导出地图" aria-expanded="false" aria-controls="exports"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
       <button id="full" title="全屏查看" aria-label="全屏查看"><svg viewBox="0 0 24 24"><path class="expand" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="shrink" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg><span>全屏</span></button>
     </nav>
-    <div id="exports" hidden></div>
+    <div id="exports" hidden>
+      <button data-action="png">PNG</button>
+      <button data-action="jpg">JPG</button>
+      <button data-action="svg">SVG</button>
+      <button data-action="pdf">PDF</button>
+      <button data-action="draw">标注</button>
+      <button data-action="print">打印</button>
+    </div>
   </header>
   <main aria-label="中国护照免签落地签交互地图">
-    <div id="chartdiv"></div>
+    <svg id="chartdiv" role="img" aria-label="中国护照免签落地签地图，可拖动和缩放"></svg>
+    <div id="tooltip" hidden role="status"></div>
+    <div id="drawTools" hidden>
+      <label>画笔 <input id="ink" type="color" value="#e33144"></label>
+      <button id="undo">撤销</button>
+      <button id="clear">清空</button>
+      <button id="done">完成</button>
+    </div>
+    <label class="keyboard">选择国家或地区<select id="country"><option value="">世界地图</option></select></label>
     <p id="status" role="status">正在加载地图…</p>
     <noscript>请启用 JavaScript 查看地图。</noscript>
   </main>

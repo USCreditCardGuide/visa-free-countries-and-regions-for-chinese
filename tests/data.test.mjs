@@ -8,7 +8,7 @@ test('one fill per region, independent of alternative categories', () => {
     {id:'CO', zh:'哥伦比亚', en:'Colombia', display:'us_visa', also:['evisa']},
     {id:'BR', zh:'巴西', en:'Brazil', display:'visa_free'},
     {...sample,id:'UY',display:'on_arrival',also:[]}], ids);
-  assert.deepEqual(areas.map(a => a.color), ['#00BFFF','#CCCC00','#00B300','#0000B3']);
+  assert.deepEqual(areas.map(a => a.color), ['#52B9F4','#F2C333','#39AC69','#1C4FAF']);
   assert.equal(areas[0].customData, '柬埔寨');
   assert.equal(areas[0].title, 'Cambodia');
 });

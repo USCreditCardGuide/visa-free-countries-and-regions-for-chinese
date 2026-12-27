@@ -26,3 +26,13 @@ export function allowed(job, release) {
     Object.keys(release.files).length === Object.keys(contentTypes).length &&
     Object.keys(contentTypes).every(name => typeof release.files[name] === 'string' && release.files[name].length > 0);
 }
+
+// Only allow hash-stamped assets on the map origin.
+export function mapAssets(source) {
+  const refs=[...source.matchAll(/['"]\.\/(assets\/[a-z]+-([a-f0-9]{12})\.(?:json|js))['"]/g)];
+  const assets=refs.map(([,path,hash])=>({path,hash}));
+  if (assets.length!==2 || !assets.some(a=>a.path.endsWith('.json')) || !assets.some(a=>a.path.endsWith('.js'))) {
+    throw Error('Expected both static map assets');
+  }
+  return assets;
+}

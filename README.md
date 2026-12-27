@@ -2,6 +2,12 @@
 
 [查看地图](https://visa.uscreditcardguide.com/) · [查看各地的详细入境条件](https://www.uscreditcardguide.com/china-visa-free-map/)
 
+## 地图和交互
+
+底图采用 Wikimedia Commons 的 [BlankMap-World.svg](https://commons.wikimedia.org/wiki/File:BlankMap-World.svg)（2026-12-13 版，Public Domain）。仓库保存压缩的原始 SVG。构建时解压并校验文件，只提取轮廓和原图自带的定位圆点，保留独立地区，忽略隐藏的重叠边界、脚本和样式。当前 139 个着色地区中有 49 个带圆点。全图上相邻圆点会略微错开，放大后逐渐移向实际岛屿。当轮廓大到足以辨认时，圆点自动隐藏。
+
+D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起部署。鼠标悬停或轻点可看中英文名称和分类，点击加号可以绕选中的位置放大。导出包括带图例的 SVG、PNG、JPG 和单页 PDF。PDF 使用高清 JPG，以便保留中文图例。手绘标注仅保留在当前页面中，可随地图一起导出或打印。
+
 ## 更新地图
 
 在 [countries.json](countries.json) 找到国家或地区对应的两位代码。每个地区保留一行。`zh` 和 `en` 用于悬停提示，`display` 决定颜色，`also` 保存旧图中的其他分类，不参与着色。需恢复为灰色的地区，移除相应行。
@@ -26,23 +32,25 @@ npm run test:browser
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-浏览器测试默认使用 /usr/bin/google-chrome，其他位置可通过 CHROME_BIN 指定。测试用独立页面模拟文章内嵌地图，核对着色、缩放复位、PNG 下载、手机图例布局和外站请求。
+浏览器测试默认使用 /usr/bin/google-chrome，其他位置可通过 CHROME_BIN 指定。测试用独立页面模拟文章内嵌地图，核对着色、圆点触控、缩放复位、手绘与撤销、四种导出、手机布局和外站请求。
 
 ## 自动发布
 
 合入 master 后，[GitHub Actions](https://github.com/USCreditCardGuide/visa-free-countries-and-regions-for-chinese/actions/workflows/map.yml) 先运行数据检查和浏览器测试。测试通过后单独的发布任务核对 master 仍指向该提交，再使用 GitHub OIDC 短期凭证上传。Worker 核对签发方、仓库及所有者 ID、工作流、提交、分支和文件摘要。PR 和手动运行只执行检查。GitHub 无需保存 Cloudflare 账号权限。
 
-自动发布覆盖 index.html、map.js、categories.js、style.css 和 countries.json。五个文件作为一个版本写入隔离的 Workers KV。发布后对照线上各文件和提交号，可以从 [版本信息](https://visa.uscreditcardguide.com/version) 查到对应的 Git 提交与运行 ID。节点间缓存更新需要一点时间。
+自动发布覆盖 index.html、map.js、categories.js、style.css 和 countries.json。发布前先核对线上两份静态资源和文件名内的摘要。五个应用文件作为一个版本写入隔离的 Workers KV。发布后对照线上各文件和提交号，可以从 [版本信息](https://visa.uscreditcardguide.com/version) 查到对应的 Git 提交与运行 ID。节点间缓存更新需要一点时间。
 
-回退日常修改用 git revert 合入 master，通过检查后重新发布。底图库、发布程序和安全响应头由基础设施部署维护，升级时需另外刷新静态资源与 Worker。Worker 或 KV 故障时，可切回带有独立静态副本的部署。
+## 静态资源和恢复
 
-## 资源与恢复
+普通数据和界面修改随 master 自动发布。更新底图或缩放库时，先执行 npm run build。若静态资源摘要改变，按构建输出更新 map.js 中的文件名，再运行 npm run check 与浏览器测试。上线顺序如下。
 
-构建时从锁定的 ammap3 3.21.15 生成运行文件，发布目录是 dist。worldHigh.js 与迁移时的底图逐字节比对。保留 amCharts 署名和随附许可。导出工具只在打开菜单时加载，构建时将 Fabric 和 pdfmake 的动态属性访问改为普通函数，以便启用同源脚本限制。
+1. 在原有 Worker 的静态资源中加入新版 dist/assets 文件，保留线上仍在用的旧资源。确认新文件能以正确类型获取。
+2. 合入 master，等待自动发布和线上验证。核对 /version、桌面和移动端。
+3. 用已验证版本的 dist 更新整套静态资源作为 KV 故障时的备用页面。保留上一版 Cloudflare 部署供回退。
 
-Worker 名称为 usccg-visa-map。重新部署基础设施时使用 npm run check 生成 dist 静态目录和 build/worker.mjs 模块。Cloudflare Workers Static Assets 绑定为 ASSETS，KV 命名空间 usccg-visa-map-releases 绑定为 RELEASES。配置 run_worker_first 为 /、/index.html、/map.js、/categories.js、/style.css、/countries.json。保留 _headers 规则。图库和导出工具由 Static Assets 直接响应。KV 读取失败或还没有发布记录时，从 ASSETS 提供完整静态版本。
+Worker 名称为 usccg-visa-map。模块为 build/worker.mjs，静态目录 dist 绑定为 ASSETS，KV 命名空间 usccg-visa-map-releases 绑定为 RELEASES。配置 run_worker_first 为 /、/index.html、/map.js、/style.css、/countries.json、/categories.js。保留 _headers 规则。
 
-仅升级或回退 Worker 代码不会回退 KV 中的地图内容。发生故障时，可在 Deployments 中选用迁移当天添加版本查询后的静态版本，随后修复并重新部署。
+回退应用修改用 git revert 合入 master 并重新发布，保留后续其他人的修改。若涉及底图或缩放库，先恢复同时含两套资源的 Cloudflare 部署，等旧版应用重新发布并验证后再切换静态备用页。单独回退 Worker 不会撤销 KV 中的应用版本。
 
 ## 嵌入
 

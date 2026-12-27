@@ -25,12 +25,34 @@ button:focus-visible, a:focus-visible { outline:2px solid #1466af; outline-offse
   position:absolute; right:13px; top:calc(100% - 3px); min-width:142px; background:#fff;
   border:1px solid #dbe3ec; border-radius:8px; box-shadow:0 4px 18px #122c4721; padding:5px;
 }
-#exports .amcharts-export-menu { position:relative; opacity:1; font-size:14px }
-#exports .amcharts-export-menu > ul > li > a { display:block; border-radius:5px; padding:10px 14px }
-#exports .amcharts-export-menu > ul > li:hover > a { background:#e8f3fb; color:#13567c }
-#exports p { max-width:205px; padding:0 9px }
-main { position:relative; min-width:0; background:#f4f6f8 }
-#chartdiv { width:100%; height:100%; overflow:hidden }
+#exports button { width:100%; justify-content:flex-start; padding:0 13px; font-weight:500 }
+[hidden] { display:none !important }
+main { position:relative; min-width:0; min-height:0; background:#fff }
+#chartdiv { width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; touch-action:none; -webkit-tap-highlight-color:transparent }
+.embedded:not(:fullscreen) #chartdiv.home:not(.drawing) { touch-action:pan-y }
+#chartdiv:not(.home) { cursor:grab }
+#chartdiv [data-id] { cursor:pointer }
+#chartdiv .active { stroke:#133352; stroke-width:1.4px }
+#chartdiv.drawing, #chartdiv.drawing * { cursor:crosshair }
+#tooltip {
+  position:absolute; z-index:2; pointer-events:none; max-width:calc(100% - 12px);
+  background:#132a42; color:white; border-radius:6px; padding:7px 11px;
+  box-shadow:0 2px 9px #152f4c25; font-size:13px; text-align:center; overflow-wrap:anywhere
+}
+#tooltip strong { font-size:14px; display:block; font-weight:600 }
+#tooltip span { color:#e0edf7 }
+#drawTools {
+  position:absolute; left:50%; top:5px; transform:translateX(-50%); background:#fff;
+  box-shadow:0 2px 10px #122c4730; border-radius:7px; padding:3px 7px; display:flex;
+  align-items:center; gap:5px; white-space:nowrap
+}
+#drawTools label { display:flex; align-items:center; gap:5px }
+#drawTools input { width:29px; height:28px; border:0; padding:1px; background:none }
+#drawTools button { padding-inline:6px }
+#done { color:#105e96; background:#e8f3fb }
+.keyboard { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); left:4px; top:5px }
+.keyboard:focus-within { width:auto; height:auto; clip-path:none; background:white; padding:6px; max-width:95% }
+.keyboard select { max-width:98%; font:inherit }
 #status, noscript { position:absolute; top:44%; width:100%; text-align:center; color:#475f71 }
 footer { font-size:12px; color:#566979; border-top:1px solid #e1e6ec; padding-block:10px }
 footer a { color:#155986; text-decoration:none }
@@ -64,8 +86,26 @@ footer a:hover { text-decoration:underline }
   #exports { max-height:calc(100dvh - 52px); overflow:auto }
 }
 
-#legend { position:relative; min-width:0; min-height:40px; border-top:1px solid #e1e6ec; overflow:hidden; width:100% }
-#chartdiv a { white-space:nowrap }
-@media (max-width:345px) {
-  #legend { min-height:54px }
+#legend {
+  display:flex; gap:6px clamp(12px,2.9vw,32px); min-height:44px; align-items:center;
+  justify-content:center; flex-wrap:wrap; padding:9px 6px; font-size:14px;
+  border-top:1px solid #e1e6ec; color:#26394d
 }
+#legend span { display:inline-flex; align-items:center; white-space:nowrap; gap:6px }
+#legend i { width:11px; height:11px; border-radius:50% }
+@media (max-width:480px) {
+  #legend { font-size:12px; column-gap:12px }
+  #legend span { gap:4px }
+  #legend i { width:9px; height:9px }
+}
+@media (max-width:327px) {
+  #legend { column-gap:8px; font-size:11px }
+}
+@media print {
+  body {display:block;height:auto}
+  header, #legend, footer, main {display:none !important}
+  #printed {display:block !important;width:100%}
+}
+@page { size: landscape; margin:8mm }
+button:disabled { opacity:.45; cursor:default; background-color:transparent }
+#legend { pointer-events:none; position:relative }
