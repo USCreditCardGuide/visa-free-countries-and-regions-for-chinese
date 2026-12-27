@@ -128,13 +128,15 @@ try {
     const argentina=frame.locator('path[data-id=AR]');
     const tooltip=frame.locator('#tooltip');
     assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
-    assert.match(await tooltip.innerText(),/F-1 不适用/);
+    const ar=regions.find(a=>a.id==='AR');
+    assert.equal(await tooltip.innerText(),caption(ar));
     await toggle('us_green_card');
     assert.equal(await argentina.getAttribute('fill'),categories.us_green_card.color);
-    assert.match(await tooltip.innerText(),/持美国绿卡免签/);
+    assert.equal(await tooltip.innerText(),
+      caption({...ar,...appearance('AR',ar.policies,new Set(['us_visa','us_green_card']),ar.labels)}));
     await toggle('us_green_card');
     assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
-    assert.match(await tooltip.innerText(),/H-1B/);
+    assert.equal(await tooltip.innerText(),caption(ar));
     await frame.locator('#country').selectOption('CO');
     await toggle('us_visa');
     await verifySelection([]);

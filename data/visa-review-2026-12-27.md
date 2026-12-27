@@ -20,7 +20,7 @@
 
 ## 需要复核的例外
 
-- 阿根廷不纳入通用美签着色。仅勾美签时保持灰色并列出适用类别，F-1 不适用，持有效 H-1B 签证可适用。单独勾选美国绿卡时按绿卡着色。
+- 阿根廷只在勾选美国绿卡时着色。阿方按 O、J 整类列出，仅列 H-1B，未列 F 类。按[美国签证分类表](https://travel.state.gov/content/dam/visas/Statistics/Non-Immigrant-Statistics/MonthlyNIVIssuances/Nonimmigrant%20Visa%20Symbols.pdf)，O-3、J-2 分属 O、J 类，H-4 和 F-2 不在适用范围。配偶应按自己持有的有效证件判断。
 - 乌拉圭按当地 2027 年 1 月 1 日零时生效。北马其顿按使馆公布的临时安排到期日撤色，若有续期公告须更新。其他含日期的提示没有设置定时切换。
 - 塞内加尔的公开名单和中国驻塞使馆对普通护照的出行提醒有冲突，按须先办签处理。斯威士兰官方名单有歧义，未凭通用电子签网站给中国护照着色。
 - 黑山航空公布的 2026 年 11 月新规列入加签，政府概览未列入。图上已提示先向使领馆核实。苏丹落地签的出发地限制据航空服务机构转述的驻华使馆通知，另附中国驻苏使馆的安全提醒。
@@ -40,7 +40,7 @@
 | AM | 亚美尼亚 | 免签 | 免签 | — | [cs.mfa.gov.cn](<https://cs.mfa.gov.cn/zggmcgx/cgqzapecswlxk/ylb/202607/t20260716_11984014.html>) |
 | AO | 安哥拉 | 免签 | 免签 | 旅游每次最多30天，每年累计最多90天。 | [cs.mfa.gov.cn](<https://cs.mfa.gov.cn/zggmcg/ljmdd/fz_648564/agl_648752/rjjl_648762/>) |
 | AQ | 南极洲 | 灰色 | 灰色 | — | — |
-| AR | 阿根廷 | 灰色 | 美国绿卡 | F-1 不适用，持有效 H-1B 签证可免签。另适用于有效的 B1、B2、B1/B2、J、O、P1–P3、E 美签或美国绿卡。限旅游、商务，最多30天。 | [cshan.cancilleria.gob.ar](<https://cshan.cancilleria.gob.ar/es/exenci%C3%B3n-de-visado-para-ciudadanos-chinos-ave-para-ingresar-la-rep%C3%BAblica-argentina>) · [cbeij.cancilleria.gob.ar](<https://cbeij.cancilleria.gob.ar/es/exenci%C3%B3n-de-visado-para-ciudadanos-chinos>) |
+| AR | 阿根廷 | 灰色 | 美国绿卡 | 持有效 H-1B、O-1、J-1 等美签或美国绿卡可免签，F-1 不免。配偶签 O-3、J-2 免签，F-2、H-4 不免。限旅游或商务，最多30天。 | [cshan.cancilleria.gob.ar](<https://cshan.cancilleria.gob.ar/es/exenci%C3%B3n-de-visado-para-ciudadanos-chinos-ave-para-ingresar-la-rep%C3%BAblica-argentina>) · [cbeij.cancilleria.gob.ar](<https://cbeij.cancilleria.gob.ar/es/exenci%C3%B3n-de-visado-para-ciudadanos-chinos>) |
 | AS | 美属萨摩亚 | 灰色 | 灰色 | 美属萨摩亚另有入境许可要求，请先向当地移民部门核实。 | [americansamoa.gov](<https://www.americansamoa.gov/_files/ugd/4bfff9_78a60e8d715741919cf3928e9a144df0.pdf#page=2>) |
 | AT | 奥地利 | 灰色 | 申根区入境 | 须覆盖目的地和行程，按签证注明的次数及天数停留。短期停留全申根区合计每180天最多90天。 | [consilium.europa.eu](<https://www.consilium.europa.eu/en/policies/schengen-area/>) · [consilium.europa.eu](<https://www.consilium.europa.eu/en/policies/eu-visa-policy/>) · [home-affairs.ec.europa.eu](<https://home-affairs.ec.europa.eu/policies/schengen/schengen-visas/applying-schengen-visa_en>) |
 | AU | 澳大利亚 | 灰色 | 电子签 / ETA | 须提前申请访客签证（如600类），可能需要补交材料或采集生物信息。 | [immi.homeaffairs.gov.au](<https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600/>) · [china.embassy.gov.au](<https://china.embassy.gov.au/files/bjng/Visitor%20Visa%20-%20Tourist%20Stream%20%28Subclass%20600%29%20-%20CN.pdf#page=1>) |

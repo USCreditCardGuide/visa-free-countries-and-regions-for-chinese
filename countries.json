@@ -7,7 +7,7 @@
   {"id": "AL", "zh": "阿尔巴尼亚", "en": "Albania", "display": "visa_free"},
   {"id": "AM", "zh": "亚美尼亚", "en": "Armenia", "display": "visa_free"},
   {"id": "AO", "zh": "安哥拉", "en": "Angola", "display": "visa_free", "note": "旅游每次最多30天，每年累计最多90天。"},
-  {"id": "AR", "zh": "阿根廷", "en": "Argentina", "display": "us_green_card", "note": "持有效美国绿卡可免签旅游或商务，最多30天。美签另有限制，H-1B 签证适用，F-1 签证不适用。", "fallbackNote": "F-1 不适用，持有效 H-1B 签证可免签。另适用于有效的 B1、B2、B1/B2、J、O、P1–P3、E 美签或美国绿卡。限旅游、商务，最多30天。"},
+  {"id": "AR", "zh": "阿根廷", "en": "Argentina", "display": "us_green_card", "note": "持有效美国绿卡或 H-1B、O-1、J-1 等美签可免签，F-1 不免。配偶签 O-3、J-2 免签，F-2、H-4 不免。限旅游或商务，最多30天。", "fallbackNote": "持有效 H-1B、O-1、J-1 等美签或美国绿卡可免签，F-1 不免。配偶签 O-3、J-2 免签，F-2、H-4 不免。限旅游或商务，最多30天。"},
   {"id": "AS", "zh": "美属萨摩亚", "en": "American Samoa", "display": null, "note": "美属萨摩亚另有入境许可要求，请先向当地移民部门核实。"},
   {"id": "AT", "zh": "奥地利", "en": "Austria", "display": "schengen_visa", "note": "须覆盖目的地和行程，按签证注明的次数及天数停留。短期停留全申根区合计每180天最多90天。", "labels": {"schengen_visa": "申根区 · 凭申根签入境"}},
   {"id": "AU", "zh": "澳大利亚", "en": "Australia", "display": "evisa", "note": "须提前申请访客签证（如600类），可能需要补交材料或采集生物信息。"},
