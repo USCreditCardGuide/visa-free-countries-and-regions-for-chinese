@@ -119,6 +119,17 @@ test('destination notes preserve stay limits, entry points and document requirem
   assert.match(byId.get('CL').note,/不含 C 类过境签/);
 });
 
+test('notes retain specific validity and entry restrictions',()=>{
+  const notes=new Map(records.map(r=>[r.id,r.note]));
+  assert.match(notes.get('MX'),/多次入境/);
+  assert.doesNotMatch(notes.get('MX'),/延期信|有效期内/);
+  assert.match(notes.get('CL'),/剩余有效期至少6个月/);
+  assert.match(notes.get('CO'),/入境时.*180天/);
+  assert.match(notes.get('CY'),/两次或多次入境.*剩余有效期.*可用天数/);
+  assert.match(notes.get('KG'),/3年.*过期护照.*玛纳斯机场.*7天.*21天/);
+  assert.match(notes.get('ME'),/30天.*不得超过.*有效期/);
+});
+
 test('the travel scope is shared, including when a filter is off or a new rule takes effect',()=>{
   for (const record of records) {
     for (const rule of [record,record.next].filter(Boolean)) {
