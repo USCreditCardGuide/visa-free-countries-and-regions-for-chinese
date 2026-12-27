@@ -147,6 +147,11 @@ try {
     assert.equal(await frame.locator('#tooltip').innerText(),caption(after));
     assert.equal(await frame.locator('path[data-id=CO]').getAttribute('fill'),'#DDE1E5');
     assert.match(await tooltip.innerText(),/电子签.*数据点.*难/);
+    for (const [id,name] of [['BH','巴林'],['NP','尼泊尔']]) {
+      await frame.locator('#country').selectOption(id);
+      assert.equal(await heading.textContent(),name+' · 简单电子签、落地签');
+      assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),categories.evisa.color);
+    }
     if (!touch) {
       await frame.locator('#download').click();
       const download=page.waitForEvent('download');
@@ -168,7 +173,7 @@ try {
     for (const k of keys) await toggle(k);
     await verifySelection(keys);
     await frame.locator('#country').selectOption('PR');
-    assert.equal(await heading.textContent(),'波多黎各 · 美国属地 · 凭美签入境、凭绿卡返美');
+    assert.equal(await heading.textContent(),'波多黎各 · 美国属地 · 凭绿卡返美、凭美签入境');
     await frame.locator('#country').selectOption('AS');
     assert.equal(await heading.textContent(),'美属萨摩亚 · 美国属地');
     assert.equal(await frame.locator('path[data-id=AS]').getAttribute('fill'),'#DDE1E5');
@@ -179,6 +184,16 @@ try {
       assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),'#DDE1E5');
       assert.match(await tooltip.innerText(),/电子签.*实质审核/);
     }
+    await frame.locator('#country').selectOption('KG');
+    assert.equal(await heading.textContent(),'吉尔吉斯斯坦 · 持长期美签免签、持长期申根签免签、简单电子签');
+    await frame.locator('#country').selectOption('MD');
+    const moldova=frame.locator('path[data-id=MD]');
+    assert.equal(await moldova.getAttribute('fill'),categories.us_green_card.color);
+    assert.equal(await heading.textContent(),'摩尔多瓦 · 持美国绿卡免签、持美签免签、持加签免签、持申根签免签、简单电子签');
+    await toggle('us_green_card');
+    assert.equal(await moldova.getAttribute('fill'),categories.us_visa.color);
+    assert.equal(await heading.textContent(),'摩尔多瓦 · 持美签免签、持加签免签、持申根签免签、简单电子签');
+    await toggle('us_green_card');
     await frame.locator('#country').selectOption('MX');
     const mx=regions.find(a=>a.id==='MX');
     assert.equal(await frame.locator('#tooltip').innerText(),

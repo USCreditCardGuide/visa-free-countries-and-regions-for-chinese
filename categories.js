@@ -12,15 +12,17 @@ export const categories = {
 export const defaultConditions = ['us_visa'];
 const defaults = new Set(defaultConditions);
 
-// A single fill per region. Honor the data's order for ties, independent of
-// click order. The tooltip lists every matching conditional exemption.
+// Keep route priority independent of legend order, data order and click order.
+const priority = [
+  'visa_free', 'us_green_card', 'us_visa', 'ca_visa', 'schengen_visa', 'evisa', 'on_arrival'
+];
+
 export function appearance(id, policies, selected=defaults, labels={}) {
-  const matches=policies.filter(key=>categories[key].optional && selected.has(key));
-  const base=policies.find(key=>!categories[key].optional);
-  const display=policies.includes('visa_free') ? 'visa_free' : matches[0] ?? base ?? null;
+  const matches=priority.filter(key=>policies.includes(key) &&
+    (!categories[key].optional || selected.has(key)));
+  const display=matches[0] ?? null;
   const color=categories[display]?.color ?? (id==='AQ'?'#EBEDEF':'#DDE1E5');
-  const visible=categories[display]?.optional ? matches : display ? [display] : [];
-  return {display,color,detail:visible.map(key=>labels[key] || categories[key].title).join('、')};
+  return {display,color,detail:matches.map(key=>labels[key] || categories[key].title).join('、')};
 }
 
 function checkText(value,id) {

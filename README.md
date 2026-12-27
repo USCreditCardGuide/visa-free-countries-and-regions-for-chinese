@@ -14,19 +14,19 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 
 ## 更新地图
 
-在 [countries.json](countries.json) 找到国家或地区对应的两位代码。每个地区保留一行。`zh` 和 `en` 用于悬停提示，`display` 是主分类，`also` 是由其他适用分类组成的可选数组。要给灰色地区着色，按相同格式添加一行。要恢复灰色，移除对应行即可。灰色地区的名称来自 [categories.js](categories.js) 的 regionNames，缺失时使用浏览器的 Intl.DisplayNames。
+在 [countries.json](countries.json) 找到国家或地区对应的两位代码。每个地区保留一行。`zh` 和 `en` 用于悬停提示。`display` 填一种入境方式，其余方式填在可选数组 `also` 中，每项只填一次。要给灰色地区着色，按相同格式添加一行。要恢复灰色，移除对应行即可。灰色地区的名称来自 [categories.js](categories.js) 的 regionNames，缺失时使用浏览器的 Intl.DisplayNames。
+
+下表按显示优先级从高到低排列。四种证件免签只匹配读者已勾选的证件，每项条件单独录入。提示框按表中顺序列出所有匹配方式，地图使用第一项的颜色，无匹配时显示灰色。数据录入顺序、图例顺序和勾选先后都不影响优先级。
 
 | 分类代码 | 图例 | 颜色 |
 | --- | --- | --- |
 | visa_free | 免签 | 绿 |
-| on_arrival | 落地签 | 深蓝 |
-| evisa | 简单电子签 | 浅蓝 |
-| us_visa | 持美签免签 | 金黄 |
 | us_green_card | 持美国绿卡免签 | 青绿 |
+| us_visa | 持美签免签 | 金黄 |
 | ca_visa | 持加签免签 | 珊瑚红 |
 | schengen_visa | 持申根签免签 | 紫 |
-
-无条件免签始终显示绿色。其余地区优先显示已勾选的免签条件。若同时符合多个勾选条件，按 `display`、`also` 的顺序取首个匹配颜色，提示框列出所有匹配条件。未匹配时按同样的顺序回到简单电子签或落地签分类，均无则显示灰色。每项条件单独录入，不从其他证件推断。
+| evisa | 简单电子签 | 浅蓝 |
+| on_arrival | 落地签 | 深蓝 |
 
 截至 2026 年 12 月 27 日，已核对原图合并后的 139 条记录并补充其他目的地。各地条件、资料链接、与原图的差异及特殊口径见[逐地区核对记录](data/visa-review-2026-12-27.md)。普通护照短期旅游以目的地当局最新规定为准。
 
@@ -46,8 +46,8 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 | --- | --- |
 | [澳大利亚](<https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600/tourist-stream-overseas>)、[新西兰](<https://www.immigration.govt.nz/process-to-apply/applying-for-a-visa/providing-evidence-and-documents-to-support-your-visa-application/genuine-intentions-to-visit-or-work-in-new-zealand/>) | 访客签审核财力和离境意愿。澳大利亚相关岛屿同样不标浅蓝。保留新西兰[从澳大利亚出发的 NZeTA 安排](<https://www.immigration.govt.nz/about-us/news-centre/easier-travel-from-australia-to-new-zealand-for-chinese-visitors/>)。 |
 | [哥伦比亚](<https://cancilleria.gov.co/en/node/26938>) | 申请要求包括财力证明。难度说明沿用[原文](<https://www.uscreditcardguide.com/china-visa-free-map/>)的申请反馈，未推算通过率。保留[有条件免签](<https://cancilleria.gov.co/normograma/compilacion/docs/resolucion_minrelaciones_5488_2022.htm>)，停留时间和过境签例外参考[中国领事服务网](<https://cs.mfa.gov.cn/zggmcg/ljmdd/nmz_657827/glby_658201/>)。 |
-| [巴林](<https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/type/visit-visa-two-weeks-single-entry/>) | 两周单次电子签需近三个月银行流水。保留落地签和简单电子签，仍显示落地签。 |
-| [尼泊尔](<https://immigration.gov.np/eta-visa-nepal/>) | 移民局可直接签发 ETA，与[落地签预填表](<https://nepaliport-new.immigration.gov.np/on-arrival/IO01>)分开。保留两项，仍显示落地签。 |
+| [巴林](<https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/type/visit-visa-two-weeks-single-entry/>) | 两周单次电子签需近三个月银行流水。保留简单电子签和落地签。 |
+| [尼泊尔](<https://immigration.gov.np/eta-visa-nepal/>) | 移民局可直接签发 ETA，与[落地签预填表](<https://nepaliport-new.immigration.gov.np/on-arrival/IO01>)分开。两项都保留。 |
 | [吉尔吉斯斯坦](<https://m.bjnews.com.cn/detail/1761976291129254.html>) | 保留长期美签、申根签免签。另有[电子签申请表](<https://www.evisa.e-gov.kg/images/turism_ts.pdf#page=1>)，如需邀请函，[中国护照持有人](<https://globalconnect.uz/kyrgyzstan-visa-for-chinese-citizens>)可向[旅行社单独申请](<https://globus-kyrgyzstan.kg/en/visa/>)。 |
 | [摩尔多瓦](<https://mfa.gov.md/en/content/visa-regime-foreigners>) | 保留原有四项证件免签。[电子签网站的邀请函名单](<https://www.evisa.gov.md/Info/StateCuInvitatie/1000?c=en-US>)与外交部信息有出入，按外交部的名单及[材料要求](<https://mfa.gov.md/en/content/types-visas-requirements>)归入简单电子签。[申请入口](<https://www.evisa.gov.md/VisaFile/Inregistrare/?c=en-US>)有每日名额限制。 |
 | [安圭拉](<https://evisa.gov.ai/>)、[日本](<https://www.mofa.go.jp/j_info/visit/visa/visaonline.html?lv=true>)、厄瓜多尔 | 分别涉及雇主信、居住地和指定代办机构、可能的领事面谈。安圭拉保留第三国证件免签。 |

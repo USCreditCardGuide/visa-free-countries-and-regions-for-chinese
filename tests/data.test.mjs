@@ -21,26 +21,26 @@ test('invalid data stops deployment', () => {
   assert.throws(() => toAreas([], ids));
 });
 
-test('conditions are independent, with a stable fill and all matching labels', () => {
-  const keys=['us_visa','us_green_card','ca_visa','schengen_visa'];
+test('the first available route sets the fill and all routes appear in priority order', () => {
+  const keys=['us_green_card','us_visa','ca_visa','schengen_visa'];
+  const order=['visa_free',...keys,'evisa','on_arrival'];
+  assert.deepEqual(new Set(Object.keys(categories)),new Set(order));
   assert.equal(new Set(Object.values(categories).map(c=>c.color)).size,7);
-  const policies=['evisa',...keys];
-  assert.equal(appearance('XX',policies).display,'us_visa');
+  assert.equal(appearance('XX',keys).display,'us_visa');
   for (let mask=0;mask<16;mask++) {
-    const active=keys.filter((_,i)=>mask & (1<<i));
-    const enabled=new Set([...active].reverse());
-    const result=appearance('XX',policies,enabled);
-    assert.equal(result.display,active[0] ?? 'evisa');
-    assert.equal(result.detail,(active.length ? active : ['evisa']).map(k=>categories[k].title).join('、'));
-    assert.equal(appearance('XX',['visa_free',...keys],enabled).display,'visa_free');
-    for (const key of keys) {
-      const one=appearance('XX',[key],enabled);
-      assert.equal(one.color,enabled.has(key) ? categories[key].color : '#DDE1E5');
-      assert.equal(one.detail,enabled.has(key) ? categories[key].title : '');
+    const enabled=new Set(keys.filter((_,i)=>mask & (1<<i)).reverse());
+    for (let subset=0;subset<(1<<order.length);subset++) {
+      const policies=order.filter((_,i)=>subset & (1<<i));
+      const routes=policies.filter(k=>!keys.includes(k)||enabled.has(k));
+      const expected={
+        display:routes[0] ?? null,
+        color:categories[routes[0]]?.color ?? '#DDE1E5',
+        detail:routes.map(k=>categories[k].title).join('、')
+      };
+      assert.deepEqual(appearance('XX',policies,enabled),expected);
+      assert.deepEqual(appearance('XX',policies.reverse(),enabled),expected);
     }
   }
-  assert.equal(appearance('XX',['us_visa','evisa'],new Set()).display,'evisa');
-  assert.equal(appearance('XX',['us_green_card','on_arrival']).display,'on_arrival');
 });
 
 const records=JSON.parse(readFileSync('countries.json','utf8'));
@@ -115,8 +115,8 @@ test('simple e-visas follow the reviewed list, including alternate routes',()=>{
   assert.match(at('BH','2026-12-27T00:00Z').note,/巴林国际机场.*14天或30天/);
 });
 
-test('restoring e-visas preserves every existing route and its display priority',()=>{
-  const keys=['us_visa','us_green_card','ca_visa','schengen_visa'];
+test('restored e-visas follow selected exemptions and precede visas on arrival',()=>{
+  const keys=['us_green_card','us_visa','ca_visa','schengen_visa'];
   const previous={
     BH:['on_arrival'], NP:['on_arrival'],
     KG:['us_visa','schengen_visa'], MD:keys,
@@ -124,12 +124,14 @@ test('restoring e-visas preserves every existing route and its display priority'
   };
   for (const [id,prior] of Object.entries(previous)) {
     const area=at(id,'2026-12-27T00:00Z');
-    assert.deepEqual(area.policies,[...prior,'evisa'],id);
+    assert.deepEqual(new Set(area.policies),new Set([...prior,'evisa']),id);
     for (let mask=0;mask<16;mask++) {
       const enabled=new Set(keys.filter((_,i)=>mask & (1<<i)));
       const shown=appearance(id,area.policies,enabled,area.labels);
-      const preferred=prior.find(key=>key==='on_arrival'||enabled.has(key));
+      const preferred=prior.find(key=>enabled.has(key));
       assert.equal(shown.display,preferred??'evisa',id);
+      assert.ok(shown.detail.includes('简单电子签'),id);
+      if (prior.includes('on_arrival')) assert.equal(shown.detail,'简单电子签、落地签',id);
       assert.match(tooltipNote({...area,...shown}),/电子签/,id);
     }
   }
@@ -149,7 +151,7 @@ test('substantive review stays visible in gray and Colombia still follows the se
   for (let mask=0;mask<16;mask++) {
     const enabled=new Set(keys.filter((_,i)=>mask & (1<<i)));
     const shown=appearance(co.id,co.policies,enabled,co.labels);
-    assert.equal(shown.display,['us_visa','us_green_card','schengen_visa'].find(k=>enabled.has(k))??null);
+    assert.equal(shown.display,['us_green_card','us_visa','schengen_visa'].find(k=>enabled.has(k))??null);
     assert.match(tooltipNote({...co,...shown}),/停留90天.*入境时.*180天.*电子签.*数据点.*难/);
   }
 });
