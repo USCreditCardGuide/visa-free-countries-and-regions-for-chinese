@@ -37,14 +37,17 @@ test('every region has a Chinese and English name, independent of its policy',()
   }
 });
 test('adding or removing a policy changes the classification without orphaning a region',()=>{
-  const ids=new Set(['JP','SG','CA']);
-  const base={id:'CA',zh:'加拿大',en:'Canada',policies:['visa_free']};
-  const [jp,sg,ca]=mapRegions([base],ids);
-  assert.deepEqual([jp.customData,jp.title,jp.display],['日本','Japan',null]);
-  assert.deepEqual([sg.customData,sg.title,sg.display],['新加坡','Singapore',null]);
-  assert.equal(ca.display,'visa_free');
-  const [custom]=mapRegions([{id:'JP',zh:'日本',en:'Japan',policies:['evisa']}],ids);
-  assert.equal(custom.display,'evisa');
+  const ids=new Set(Object.keys(areas).slice(0,2));
+  const [first,second]=ids;
+  const base={id:first,zh:'示例甲',en:'Example A',policies:['visa_free']};
+  const added={id:second,zh:'示例乙',en:'Example B',policies:['evisa']};
+  const initial=mapRegions([base],ids);
+  const expanded=mapRegions([base,added],ids);
+  assert.deepEqual(initial.map(r=>r.display),['visa_free',null]);
+  assert.deepEqual(expanded.map(r=>r.display),['visa_free','evisa']);
+  assert.deepEqual(mapRegions([base],ids),initial);
+  assert.match(initial[1].customData,/\p{Script=Han}/u);
+  assert.match(initial[1].title,/[a-z]/i);
 });
 test('one independent, non-overlapping marker per small region at overview',()=>{
   const locators=Object.entries(points).map(([id,point])=>({id,point,bounds:[0,0,1]}));

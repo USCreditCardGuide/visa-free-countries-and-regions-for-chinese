@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
-import { categories,mapRegions,appearance,tooltipNote } from '../categories.js';
+import { categories,defaultConditions,limitedUsVisaPatternId,mapRegions,appearance,tooltipNote } from '../categories.js';
 
 async function until(test) {
   for (let i=0;i<100;i++) {
@@ -17,10 +17,11 @@ async function until(test) {
 const records = JSON.parse(readFileSync('countries.json'));
 const asset=readFileSync('map.js','utf8').match(/assets\/world-[a-f0-9]+\.json/)[0];
 const world=JSON.parse(readFileSync(resolve('dist',asset)));
-const regions=mapRegions(records,new Set(Object.keys(world.areas)));
+assert.deepEqual(JSON.parse(readFileSync('dist/countries.json')),records);
+const now=Date.now();
+const regions=mapRegions(records,new Set(Object.keys(world.areas)),now);
 const fills=Object.fromEntries(regions.map(r=>[r.id,r.color]));
-const caption=a=>[[a.customData,a.regionLabel,a.detail].filter(Boolean).join(' · '),a.title,tooltipNote(a)].filter(Boolean).join('\n');
-const names=new Map(regions.map(a=>[a.id,caption(a)]));
+const caption=a=>[[a.customData,a.regionLabel,a.detail].filter(Boolean).join(' · '),a.title,tooltipNote(a)].filter(Boolean);
 const csp = readFileSync('_headers','utf8').match(/Content-Security-Policy: (.*)/)[1];
 const root = resolve('dist');
 const types = {'.js':'application/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.css':'text/css','.svg':'image/svg+xml'};
@@ -37,12 +38,110 @@ const server = createServer((req, res) => {
 server.listen(0, '127.0.0.1');
 await once(server,'listening');
 const url='http://127.0.0.1:'+server.address().port+'/';
+const patternFill='url(#'+limitedUsVisaPatternId+')';
+const dotFill=a=>a.display || a.color===patternFill ? a.color : '#B7C1CB';
+
+// Only this final iframe load receives examples. Use real shapes as a canvas
+// for invented rules so the coverage survives any change in the live data.
+async function checkExamples(page,frame,toggle,touch) {
+  const [marked,combo,territory,gray,arrival,free]=Object.keys(world.areas)
+    .filter(id=>!world.points[id] && id!=='AQ');
+  const change=now+60000;
+  const cases=[
+    {id:marked,zh:'甲地',en:'Alpha',policies:['us_green_card'],limitedUsVisa:true,
+     note:'持证说明',fallbackNote:'签证类型有限制',
+     next:{from:new Date(change).toISOString(),policies:[],note:'已到期'}},
+    {id:combo,zh:'乙地',en:'Beta',policies:['evisa','schengen_visa','us_visa','ca_visa','us_green_card'],
+     labels:{us_visa:'指定美签'},note:'多种方式同时适用'},
+    {id:territory,zh:'丙地',en:'Gamma',regionLabel:'示例属地',policies:['us_visa','us_green_card'],
+     labels:{us_green_card:'凭居留证入境',us_visa:'凭签证入境'},fallbackNote:'请确认所持证件'},
+    {id:gray,zh:'丁地',en:'Delta',policies:[],note:'需提前办理'},
+    {id:arrival,zh:'戊地',en:'Epsilon',policies:['on_arrival','evisa']},
+    {id:free,zh:'己地',en:'Zeta',policies:['evisa','visa_free'],labels:{evisa:'电子旅行授权'}}
+  ];
+  await page.route(url+'countries.json',route=>route.fulfill({json:cases}));
+  await frame.goto(url);
+  const country=frame.locator('#country'),tip=frame.locator('#tooltip');
+  const select=id=>country.selectOption(id);
+  const expect=async (id,heading,fill,note='')=>{
+    assert.equal(await country.inputValue(),id);
+    assert.equal(await tip.locator('strong').textContent(),heading);
+    assert.deepEqual(await tip.locator('small').allTextContents(),note?[note]:[]);
+    assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),fill);
+  };
+  const svg=async()=>{
+    await frame.locator('#download').click();
+    const download=page.waitForEvent('download');
+    await frame.locator('[data-action=svg]').click();
+    return readFileSync(await (await download).path(),'utf8');
+  };
+  const neutral='#DDE1E5';
+  await select(marked);
+  await expect(marked,'甲地',patternFill,'签证类型有限制');
+  assert.deepEqual(await frame.locator('#chartdiv pattern#'+limitedUsVisaPatternId+' rect')
+    .evaluateAll(rects=>rects.map(r=>r.getAttribute('fill'))),['#fff',categories.us_visa.color]);
+  await toggle('us_green_card');
+  await expect(marked,'甲地 · 持美国绿卡免签',categories.us_green_card.color,'持证说明');
+  await toggle('us_green_card');
+  await expect(marked,'甲地',patternFill,'签证类型有限制');
+  if (!touch) {
+    const exported=await svg();
+    assert.ok(exported.includes('id="'+limitedUsVisaPatternId+'"'));
+    assert.ok(exported.includes('fill="'+patternFill+'"'));
+    await frame.evaluate(()=>{window.print=()=>{}});
+    await frame.locator('#download').click();
+    await frame.locator('[data-action=print]').click();
+    await page.emulateMedia({media:'print'});
+    const printed=frame.locator('#printed path[data-id='+marked+']');
+    await printed.waitFor();
+    assert.equal(await printed.getAttribute('fill'),'url(#printed-'+limitedUsVisaPatternId+')');
+    assert.equal(await frame.locator('#printed pattern#printed-'+limitedUsVisaPatternId).count(),1);
+    await frame.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+    await page.emulateMedia({media:'screen'});
+    assert.equal(await frame.locator('#printed').count(),0);
+  }
+  await toggle('us_visa');
+  await select(marked);
+  await expect(marked,'甲地',neutral,'签证类型有限制');
+  await select(gray);
+  await expect(gray,'丁地',neutral,'需提前办理');
+  await select(arrival);
+  await expect(arrival,'戊地 · 简单电子签、落地签',categories.evisa.color);
+  await select(free);
+  await expect(free,'己地 · 免签、电子旅行授权',categories.visa_free.color);
+  if (!touch) {
+    const exported=await svg();
+    assert.ok(!exported.includes(patternFill));
+    assert.ok(exported.includes('简单电子签'));
+    for (const c of Object.values(categories)) if (c.optional) assert.ok(!exported.includes(c.title));
+  }
+  await select(territory);
+  await expect(territory,'丙地 · 示例属地',neutral,'请确认所持证件');
+  for (const key of ['schengen_visa','ca_visa','us_visa','us_green_card']) await toggle(key);
+  await expect(territory,'丙地 · 示例属地 · 凭居留证入境、凭签证入境',categories.us_green_card.color);
+  await select(combo);
+  await expect(combo,'乙地 · 持美国绿卡免签、指定美签、持加签免签、持申根签免签、简单电子签',
+    categories.us_green_card.color,'多种方式同时适用');
+  const box=await tip.boundingBox(),map=await frame.locator('#chartdiv').boundingBox();
+  assert.ok(box.x>=map.x && box.x+box.width<=map.x+map.width);
+  assert.ok(box.y>=map.y && box.y+box.height<=map.y+map.height);
+  await toggle('us_green_card');
+  await expect(combo,'乙地 · 指定美签、持加签免签、持申根签免签、简单电子签',
+    categories.us_visa.color,'多种方式同时适用');
+  await select(marked);
+  await expect(marked,'甲地',patternFill,'签证类型有限制');
+  await page.clock.setFixedTime(new Date(change));
+  await frame.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(marked,'甲地',neutral,'已到期');
+}
+
 let browser;
 try {
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome', headless:true});
   for (const touch of [false,true]) {
     const page=await browser.newPage({viewport:{width:touch?390:844,height:680},hasTouch:touch,isMobile:touch,acceptDownloads:true});
     page.setDefaultTimeout(12000);
+    await page.clock.setFixedTime(new Date(now));
     const problems=[];
     page.on('pageerror', e=>problems.push(e.message));
     page.on('response', r=>{if(!r.ok()) problems.push(r.status()+' '+r.url())});
@@ -59,6 +158,15 @@ try {
     const areas=frame.locator('path[data-id]');
     const markers=frame.locator('circle[data-id]');
     await areas.first().waitFor();
+    // Unlisted destinations can use Intl.DisplayNames, whose translations
+    // may differ between the browser and Node's version of ICU.
+    const localized=await frame.evaluate(async ({records,ids,now})=>{
+      const {mapRegions}=await import('./categories.js');
+      return mapRegions(records,new Set(ids),now);
+    },{records,ids:Object.keys(world.areas),now});
+    const names=new Map(localized.map(a=>[a.id,caption(a)]));
+    const tooltip=frame.locator('#tooltip');
+    const readTip=()=>tooltip.evaluate(el=>Array.from(el.children,n=>n.textContent));
     assert.ok((await frame.locator('#legend .base-keys span').allTextContents()).includes('简单电子签'));
     assert.equal(await areas.count(),regions.length);
     assert.equal(await frame.locator('#country option').count(),regions.length+1);
@@ -75,20 +183,19 @@ try {
     }));
     for (const [id,hit,fill,x,y] of checks) {
       assert.equal(hit,id);
-      assert.equal(fill,regions.find(a=>a.id===id).display?fills[id]:'#B7C1CB');
+      assert.equal(fill,dotFill(regions.find(a=>a.id===id)));
       if (touch) {
         await page.touchscreen.tap(x,y);
         assert.equal(await frame.locator('#country').inputValue(),id);
-        assert.equal(await frame.locator('#tooltip').innerText(),names.get(id));
+        assert.deepEqual(await readTip(),names.get(id),id);
       }
     }
     if (!touch && checks.length) {
       const [id,,,x,y]=checks[0];
       await page.mouse.move(x,y);
-      assert.equal(await frame.locator('#tooltip').innerText(),names.get(id));
+      assert.deepEqual(await readTip(),names.get(id),id);
     }
-    // Verify actual land targets separately from island dots, including
-    // a gray region and a colored one. The iframe starts at (0, 0).
+    // These large land shapes are hit targets only. Their policies can change.
     for (const id of ['AU','BR','CA']) {
       const pos=await frame.locator('path[data-id='+id+']').evaluate(n=>{
         const b=n.getBoundingClientRect();
@@ -100,15 +207,16 @@ try {
       assert.ok(pos,id);
       if (touch) await page.touchscreen.tap(...pos);
       else await page.mouse.move(...pos);
-      assert.equal(await frame.locator('#tooltip').innerText(),names.get(id));
+      assert.deepEqual(await readTip(),names.get(id),id);
     }
 
     const filters=frame.locator('.filters input[type=checkbox]');
     const keys=['us_visa','us_green_card','ca_visa','schengen_visa'];
     const checked=()=>filters.evaluateAll(inputs=>inputs.filter(i=>i.checked).map(i=>i.value));
     assert.deepEqual(await filters.evaluateAll(inputs=>inputs.map(i=>i.value)),keys);
-    assert.deepEqual(await checked(),['us_visa']);
+    assert.deepEqual(await checked(),defaultConditions);
     const available=new Set(regions.flatMap(r=>r.policies));
+    if (regions.some(r=>r.limitedUsVisa)) available.add('us_visa');
     assert.equal(await frame.locator('.filters small').count(),keys.filter(k=>!available.has(k)).length);
     const toggle=async key=>{
       const box=frame.locator('.filters input[value='+key+']');
@@ -118,104 +226,43 @@ try {
     const verifySelection=async enabled=>{
       assert.deepEqual(await checked(),enabled);
       const selection=new Set(enabled);
-      const wanted=Object.fromEntries(regions.map(r=>[r.id,appearance(r.id,r.policies,selection,r.labels)]));
+      const wanted=Object.fromEntries(regions.map(r=>[r.id,appearance(r.id,r.policies,selection,r.labels,r.limitedUsVisa)]));
       const actual=await frame.locator('#chartdiv [data-id]').evaluateAll(nodes=>
         nodes.map(n=>[n.dataset.id,n.tagName,n.getAttribute('fill')]));
       for (const [id,tag,color] of actual) {
-        assert.equal(color,tag==='circle' && !wanted[id].display ? '#B7C1CB' : wanted[id].color,id);
+        assert.equal(color,tag==='circle' ? dotFill(wanted[id]) : wanted[id].color,id);
       }
     };
-    await frame.locator('#country').selectOption('AR');
-    const argentina=frame.locator('path[data-id=AR]');
-    const tooltip=frame.locator('#tooltip');
-    const heading=tooltip.locator('strong');
-    assert.equal(await argentina.getAttribute('fill'),'url(#ar-us-visa)');
-    assert.deepEqual(await frame.locator('#chartdiv pattern#ar-us-visa rect').evaluateAll(
-      rects=>rects.map(r=>r.getAttribute('fill'))),['#fff',categories.us_visa.color]);
-    assert.equal(await heading.textContent(),'阿根廷');
-    const ar=regions.find(a=>a.id==='AR');
-    assert.equal(await tooltip.innerText(),caption(ar));
-    await toggle('us_green_card');
-    assert.equal(await argentina.getAttribute('fill'),categories.us_green_card.color);
-    assert.equal(await tooltip.innerText(),
-      caption({...ar,...appearance('AR',ar.policies,new Set(['us_visa','us_green_card']),ar.labels)}));
-    await toggle('us_green_card');
-    assert.equal(await argentina.getAttribute('fill'),'url(#ar-us-visa)');
-    assert.equal(await tooltip.innerText(),caption(ar));
-    await frame.locator('#country').selectOption('CO');
-    await toggle('us_visa');
-    await verifySelection([]);
-    assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
-    const co=regions.find(a=>a.id==='CO');
-    const after={...co,...appearance(co.id,co.policies,new Set(),co.labels)};
-    assert.equal(await frame.locator('#tooltip').innerText(),caption(after));
-    assert.equal(await frame.locator('path[data-id=CO]').getAttribute('fill'),'#DDE1E5');
-    assert.match(await tooltip.innerText(),/电子签.*数据点.*难/);
-    for (const id of ['BW','CD','LS','SH','SS']) {
-      await frame.locator('#country').selectOption(id);
-      const area=regions.find(r=>r.id===id);
-      assert.equal(await tooltip.innerText(),caption(area),id);
-      assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),
-        id==='BW'?categories.evisa.color:'#DDE1E5',id);
+    // Read every real tooltip using the same selection path as the keyboard.
+    // Compare DOM text nodes so ordinary whitespace edits remain valid.
+    const tips=await frame.evaluate(()=>{
+      const country=document.getElementById('country'),tip=document.getElementById('tooltip');
+      const values={};
+      for (const {value} of country.options) {
+        if (!value) continue;
+        country.value=value;
+        country.dispatchEvent(new Event('change'));
+        values[value]=Array.from(tip.children,node=>node.textContent);
+      }
+      country.value='';
+      country.dispatchEvent(new Event('change'));
+      return values;
+    });
+    assert.deepEqual(tips,Object.fromEntries(names));
+
+    // Traverse every selection by toggling one credential at a time, then
+    // restore the initial state for real-data export and layout checks.
+    const enabled=new Set(defaultConditions);
+    const combinations=1<<keys.length;
+    for (let step=1;step<=combinations;step++) {
+      // In cyclic Gray code, flip the lowest set bit, or the top bit to close the loop.
+      const bit=step===combinations ? keys.length-1 : Math.log2(step & -step);
+      const key=keys[bit];
+      await toggle(key);
+      if (enabled.has(key)) enabled.delete(key);
+      else enabled.add(key);
+      await verifySelection(keys.filter(k=>enabled.has(k)));
     }
-    for (const [id,name] of [['BH','巴林'],['NP','尼泊尔'],['ZW','津巴布韦']]) {
-      await frame.locator('#country').selectOption(id);
-      assert.equal(await heading.textContent(),name+' · 简单电子签、落地签');
-      assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),categories.evisa.color);
-    }
-    if (!touch) {
-      await frame.locator('#download').click();
-      const download=page.waitForEvent('download');
-      await frame.locator('[data-action=svg]').click();
-      const exported=readFileSync(await (await download).path(),'utf8');
-      assert.ok(!exported.includes('url(#ar-us-visa)'));
-      assert.ok(exported.includes('简单电子签'));
-      assert.ok(!exported.includes('电子签 / ETA'));
-      for (const k of keys) assert.ok(!exported.includes(categories[k].title));
-    }
-    await frame.locator('#country').selectOption('GU');
-    assert.equal(await heading.textContent(),'关岛 · 美国属地');
-    for (const k of keys) {
-      await toggle(k);
-      await verifySelection([k]);
-      const route={us_visa:' · 凭美签入境',us_green_card:' · 凭绿卡返美'}[k] || '';
-      assert.equal(await heading.textContent(),'关岛 · 美国属地'+route);
-      await toggle(k);
-    }
-    for (const k of keys) await toggle(k);
-    await verifySelection(keys);
-    await frame.locator('#country').selectOption('PR');
-    assert.equal(await heading.textContent(),'波多黎各 · 美国属地 · 凭绿卡返美、凭美签入境');
-    await frame.locator('#country').selectOption('AS');
-    assert.equal(await heading.textContent(),'美属萨摩亚 · 美国属地');
-    assert.equal(await frame.locator('path[data-id=AS]').getAttribute('fill'),'#DDE1E5');
-    await frame.locator('#country').selectOption('DE');
-    assert.equal(await heading.textContent(),'德国 · 申根区 · 凭申根签入境');
-    for (const id of ['AU','NZ']) {
-      await frame.locator('#country').selectOption(id);
-      assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),'#DDE1E5');
-      assert.match(await tooltip.innerText(),/电子签.*实质审核/);
-    }
-    await frame.locator('#country').selectOption('KG');
-    assert.equal(await heading.textContent(),'吉尔吉斯斯坦 · 持长期美签免签、持长期申根签免签、简单电子签');
-    await frame.locator('#country').selectOption('MD');
-    const moldova=frame.locator('path[data-id=MD]');
-    assert.equal(await moldova.getAttribute('fill'),categories.us_green_card.color);
-    assert.equal(await heading.textContent(),'摩尔多瓦 · 持美国绿卡免签、持美签免签、持加签免签、持申根签免签、简单电子签');
-    await toggle('us_green_card');
-    assert.equal(await moldova.getAttribute('fill'),categories.us_visa.color);
-    assert.equal(await heading.textContent(),'摩尔多瓦 · 持美签免签、持加签免签、持申根签免签、简单电子签');
-    await toggle('us_green_card');
-    await frame.locator('#country').selectOption('MX');
-    const mx=regions.find(a=>a.id==='MX');
-    assert.equal(await frame.locator('#tooltip').innerText(),
-      caption({...mx,...appearance('MX',mx.policies,new Set(keys),mx.labels)}));
-    const tip=await frame.locator('#tooltip').boundingBox();
-    const map=await frame.locator('#chartdiv').boundingBox();
-    assert.ok(tip.x>=map.x && tip.x+tip.width<=map.x+map.width);
-    assert.ok(tip.y>=map.y && tip.y+tip.height<=map.y+map.height);
-    for (const k of keys.slice(1)) await toggle(k);
-    await verifySelection(['us_visa']);
 
     const first=areas.first();
     const width=(await first.boundingBox()).width;
@@ -233,24 +280,12 @@ try {
         assert.ok(bytes.toString('hex',0,4).startsWith(header));
         if (type==='svg') {
           const exported=bytes.toString();
-          assert.ok(exported.includes(categories.visa_free.title));
-          assert.ok(exported.includes('id="ar-us-visa"'));
-          assert.ok(exported.includes('fill="url(#ar-us-visa)"'));
+          const used=new Set(regions.map(r=>r.display));
+          for (const [key,c] of Object.entries(categories)) {
+            assert.equal(exported.includes('>'+(c.legend||c.title)+'</text>'),used.has(key),key);
+          }
         }
       }
-      await frame.evaluate(()=>{window.print=()=>{}});
-      await frame.locator('#download').click();
-      await frame.locator('[data-action=print]').click();
-      await page.emulateMedia({media:'print'});
-      const printed=frame.locator('#printed path[data-id=AR]');
-      await printed.waitFor();
-      assert.equal(await printed.evaluate(path=>{
-        const id=path.getAttribute('fill').match(/^url\(#(.+)\)$/)[1];
-        return document.getElementById('printed').contains(document.getElementById(id));
-      }),true);
-      await frame.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
-      await page.emulateMedia({media:'screen'});
-      assert.equal(await frame.locator('#printed').count(),0);
       await frame.locator('#download').click();
       await frame.locator('[data-action=draw]').click();
       await page.mouse.move(160,210);
@@ -276,6 +311,7 @@ try {
         },w));
       }
     }
+    await checkExamples(page,frame,toggle,touch);
     assert.deepEqual(problems,[]);
     console.log(touch?'Touch':'Desktop',regions.length,'areas and',checks.length,'dots passed');
     await page.close();

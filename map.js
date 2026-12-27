@@ -1,4 +1,4 @@
-import { categories, defaultConditions, appearance, argentinaPatternId, tooltipNote, toAreas, mapRegions, layoutDots } from './categories.js';
+import { categories, defaultConditions, appearance, argentinaPatternId as limitedUsVisaPatternId, tooltipNote, toAreas, mapRegions, layoutDots } from './categories.js';
 import { select, zoom, zoomIdentity } from './assets/zoom-0ee65e2e168d.js';
 
 const worldUrl = './assets/world-ba4bd075dcc3.json';
@@ -74,6 +74,7 @@ function islandBounds(layer,path,[u,v]) {
 
 function createLegend(legend,rows,onChange) {
   const available=new Set(rows.flatMap(a=>a.policies));
+  if (rows.some(a=>a.limitedUsVisa)) available.add('us_visa');
   const base=document.createElement('div'), filters=document.createElement('div');
   base.className='base-keys';
   filters.className='filters';
@@ -114,7 +115,7 @@ function createLegend(legend,rows,onChange) {
   legend.append(base,filters);
 }
 
-const dotColor=a=>a.display?a.color:'#B7C1CB';
+const dotColor=a=>a.display || a.color.startsWith('url(') ? a.color : '#B7C1CB';
 
 async function init() {
   const [world,records]=await Promise.all([data(worldUrl),data('./countries.json')]);
@@ -122,7 +123,7 @@ async function init() {
   const rows=mapRegions(records,new Set(Object.keys(world.areas)),loadedAt);
   const areas=new Map(rows.map(a=>[a.id,a]));
   const stripes=add(add(svg,'defs'),'pattern',{
-    id:argentinaPatternId,patternUnits:'userSpaceOnUse',width:2,height:2
+    id:limitedUsVisaPatternId,patternUnits:'userSpaceOnUse',width:2,height:2
   });
   add(stripes,'rect',{width:2,height:2,fill:'#fff'});
   add(stripes,'rect',{width:1,height:2,fill:categories.us_visa.color});
@@ -190,7 +191,7 @@ async function init() {
     const saved=pinned;
     dismiss();
     for (const a of rows) {
-      Object.assign(a,appearance(a.id,a.policies,selected,a.labels));
+      Object.assign(a,appearance(a.id,a.policies,selected,a.labels,a.limitedUsVisa));
       a.node.setAttribute('fill',a.color);
       a.dot?.setAttribute('fill',dotColor(a));
     }

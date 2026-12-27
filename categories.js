@@ -11,22 +11,24 @@ export const categories = {
 
 export const defaultConditions = ['us_visa'];
 const defaults = new Set(defaultConditions);
-export const argentinaPatternId = 'ar-us-visa';
+// Keep both the SVG fragment and the import used by existing map.js clients.
+export const limitedUsVisaPatternId = 'ar-us-visa';
+export { limitedUsVisaPatternId as argentinaPatternId };
 
 // Keep route priority independent of legend order, data order and click order.
 const priority = [
   'visa_free', 'us_green_card', 'us_visa', 'ca_visa', 'schengen_visa', 'evisa', 'on_arrival'
 ];
 
-export function appearance(id, policies, selected=defaults, labels={}) {
+export function appearance(id, policies, selected=defaults, labels={}, limitedUsVisa=false) {
   const matches=priority.filter(key=>policies.includes(key) &&
     (!categories[key].optional || selected.has(key)));
   const display=matches[0] ?? null;
   // Only some US visa classes qualify. Use a visual cue without a blanket
   // visa label, and let a matching green card take its normal priority.
   let color=categories[display]?.color ?? (id==='AQ'?'#EBEDEF':'#DDE1E5');
-  if (id==='AR' && !display && selected.has('us_visa') && policies.includes('us_green_card')) {
-    color='url(#'+argentinaPatternId+')';
+  if (limitedUsVisa && !display && selected.has('us_visa')) {
+    color='url(#'+limitedUsVisaPatternId+')';
   }
   return {display,color,detail:matches.map(key=>labels[key] || categories[key].title).join('、')};
 }
@@ -40,7 +42,7 @@ function checkText(value,id) {
 // A caution without a classification can be attached to a gray destination.
 // Review both sides of a scheduled rule before it is allowed into a release.
 function rule(id,source) {
-  const {policies,labels={},note='',fallbackNote=''}=source;
+  const {policies,labels={},note='',fallbackNote='',limitedUsVisa=false}=source;
   if (Object.hasOwn(source,'display') || Object.hasOwn(source,'also')) {
     throw Error('Use policies instead of display/also for '+id);
   }
@@ -49,13 +51,15 @@ function rule(id,source) {
     throw Error('Check policies for '+id);
   }
   if (!policies.length && !note) throw Error('Missing note for '+id);
+  if (typeof limitedUsVisa!=='boolean') throw Error('Check limitedUsVisa for '+id);
+  if (!labels || typeof labels!=='object' || Array.isArray(labels)) throw Error('Check labels for '+id);
   if (note!=='') checkText(note,id);
   if (fallbackNote!=='') checkText(fallbackNote,id);
   for (const [key,value] of Object.entries(labels)) {
     if (!policies.includes(key)) throw Error('Unexpected label for '+id);
     checkText(value,id);
   }
-  return {policies,labels,note,fallbackNote};
+  return {policies,labels,note,fallbackNote,limitedUsVisa};
 }
 
 export function toAreas(records, ids, now=Date.now()) {
@@ -79,7 +83,8 @@ export function toAreas(records, ids, now=Date.now()) {
       }
       if (now>=from) current=after;
     }
-    return {id,title:en,customData:zh,regionLabel,...current,...appearance(id,current.policies,defaults,current.labels)};
+    const view=appearance(id,current.policies,defaults,current.labels,current.limitedUsVisa);
+    return {id,title:en,customData:zh,regionLabel,...current,...view};
   });
 }
 
