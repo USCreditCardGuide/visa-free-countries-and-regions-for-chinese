@@ -83,8 +83,8 @@ test('the four eligibility lists are independent and direct entry is labeled sep
   assert.equal(view('AR','us_visa').display,null);
   for (const display of [null,'us_green_card']) {
     const note=tooltipNote({...ar,display});
-    assert.match(note,/H-1B、O-1、J-1 等.*可免签，F-1 不免/);
-    assert.match(note,/配偶签 O-3、J-2 免签，F-2、H-4 不免/);
+    assert.match(note,/B1\/B2、H-1B、O-1、J-1 等.*可免签，F-1 不免/);
+    assert.match(note,/配偶持 O-3、J-2 免签，持 F-2、H-4 不免/);
     assert.match(note,/美国绿卡/);
     assert.match(note,/旅游或商务，最多30天/);
   }
