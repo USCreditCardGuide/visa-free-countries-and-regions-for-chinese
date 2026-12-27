@@ -5,13 +5,16 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check map.js && npm test && npm run build",
-    "test:browser": "node tests/browser.mjs"
+    "check": "node --check map.js && node --check scripts/publish.mjs && npm test && npm run build && npm run bundle",
+    "test:browser": "node tests/browser.mjs",
+    "bundle": "node scripts/bundle.mjs"
   },
   "dependencies": {
     "ammap3": "3.21.15"
   },
   "devDependencies": {
+    "esbuild": "0.27.7",
+    "jose": "6.3.1",
     "playwright-core": "1.57.0"
   }
 }

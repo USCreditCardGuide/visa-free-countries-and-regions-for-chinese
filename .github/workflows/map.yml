@@ -1,4 +1,4 @@
-name: Verify map
+name: Verify and publish map
 on:
   push:
     branches: [master]
@@ -20,3 +20,31 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run test:browser
+  publish:
+    if: github.repository == 'USCreditCardGuide/visa-free-countries-and-regions-for-chinese' && github.ref == 'refs/heads/master' && github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    concurrency:
+      group: visa-map-live
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check master head
+        id: current
+        run: |
+          set -euo pipefail
+          current=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/master | cut -f1)
+          test -n "$current"
+          if [ "$current" = "$GITHUB_SHA" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Publish and verify the release
+        if: steps.current.outputs.ready == 'yes'
+        run: node scripts/publish.mjs
