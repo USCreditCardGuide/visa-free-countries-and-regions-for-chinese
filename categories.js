@@ -2,7 +2,7 @@
 export const categories = {
   visa_free:     { title: '免签', color: '#39AC69' },
   on_arrival:    { title: '落地签', color: '#1C4FAF' },
-  evisa:         { title: '电子签', color: '#52B9F4' },
+  evisa:         { title: '电子签', legend: '电子签 / ETA', color: '#52B9F4' },
   us_visa:       { title: '持美签免签', color: '#F2C333', optional: true },
   us_green_card: { title: '持美国绿卡免签', color: '#008481', optional: true },
   ca_visa:       { title: '持加签免签', color: '#D84E46', optional: true },
@@ -14,35 +14,63 @@ const defaults = new Set(defaultConditions);
 
 // A single fill per region. Honor the data's order for ties, independent of
 // click order. The tooltip lists every matching conditional exemption.
-export function appearance(id, policies, selected=defaults) {
+export function appearance(id, policies, selected=defaults, labels={}) {
   const matches=policies.filter(key=>categories[key].optional && selected.has(key));
   const base=policies.find(key=>!categories[key].optional);
   const display=policies.includes('visa_free') ? 'visa_free' : matches[0] ?? base ?? null;
   const color=categories[display]?.color ?? (id==='AQ'?'#EBEDEF':'#DDE1E5');
-  const labels=categories[display]?.optional ? matches : display ? [display] : [];
-  return {display,color,detail:labels.map(key=>categories[key].title).join('、')};
+  const visible=categories[display]?.optional ? matches : display ? [display] : [];
+  return {display,color,detail:visible.map(key=>labels[key] || categories[key].title).join('、')};
 }
 
-export function toAreas(records, ids) {
-  if (!Array.isArray(records) || records.length === 0) throw Error('Missing country list');
-  const seen = new Set();
-  return records.map(({ id, zh, en, display, also = [] }) => {
+function checkText(value,id) {
+  if (typeof value!=='string' || !value.trim() || /[<>\r\n]/.test(value)) {
+    throw Error('Check label for '+id);
+  }
+}
+
+// A caution without a classification can be attached to a gray destination.
+// Review both sides of a scheduled rule before it is allowed into a release.
+function rule(id,{display,also=[],labels={},note='',fallbackNote=''}) {
+  const policies=display===null ? [] : [display,...also];
+  if (!Array.isArray(also) || new Set(policies).size!==policies.length ||
+      policies.some(key=>typeof key!=='string'||!Object.hasOwn(categories,key)) ||
+      (display===null && (also.length || !note))) throw Error('Check categories for '+id);
+  if (note!=='') checkText(note,id);
+  if (fallbackNote!=='') checkText(fallbackNote,id);
+  for (const [key,value] of Object.entries(labels)) {
+    if (!policies.includes(key)) throw Error('Unexpected label for '+id);
+    checkText(value,id);
+  }
+  return {policies,labels,note,fallbackNote};
+}
+
+export function toAreas(records, ids, now=Date.now()) {
+  if (!Array.isArray(records) || !records.length) throw Error('Missing country list');
+  const seen=new Set();
+  return records.map(record=>{
+    const {id,zh,en,next}=record;
     if (!/^[A-Z]{2}$/.test(id) || !ids.has(id) || seen.has(id)) {
-      throw Error('Unknown or duplicate area ' + id);
+      throw Error('Unknown or duplicate area '+id);
     }
     seen.add(id);
-    for (const label of [zh, en]) {
-      if (typeof label !== 'string' || !label.trim() || /[<>\r\n]/.test(label)) {
-        throw Error('Check label for ' + id);
+    checkText(zh,id);
+    checkText(en,id);
+    let current=rule(id,record);
+    if (next) {
+      const after=rule(id,next);
+      const from=Date.parse(next.from);
+      if (!Number.isFinite(from) || !/(?:Z|[+-]\d\d:\d\d)$/.test(next.from)) {
+        throw Error('Missing effective date or time zone for '+id);
       }
+      if (now>=from) current=after;
     }
-    if (!Array.isArray(also) || new Set([display, ...also]).size !== also.length + 1 ||
-        [display, ...also].some(key => typeof key !== 'string' || !Object.hasOwn(categories, key))) {
-      throw Error('Check categories for ' + id);
-    }
-    const policies=[display,...also];
-    return { id, title: en, customData: zh, policies, ...appearance(id,policies) };
+    return {id,title:en,customData:zh,...current,...appearance(id,current.policies,defaults,current.labels)};
   });
+}
+
+export function tooltipNote(a) {
+  return (a.display || !a.policies.length) ? a.note || '' : a.fallbackNote || '';
 }
 
 // Wikimedia supplies locator positions in its 2754 × 1398 Robinson projection.
@@ -190,8 +218,8 @@ const regionNames = {
 };
 
 // A policy may be removed in a data-only update. Keep its name and hit target.
-export function mapRegions(records, ids) {
-  const listed=new Map(toAreas(records,ids).map(a=>[a.id,a]));
+export function mapRegions(records, ids, now=Date.now()) {
+  const listed=new Map(toAreas(records,ids,now).map(a=>[a.id,a]));
   let zh,en;
   return Array.from(ids,id=>{
     if (listed.has(id)) return listed.get(id);

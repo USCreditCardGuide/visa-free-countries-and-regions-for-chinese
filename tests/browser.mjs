@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
-import { categories,mapRegions,appearance } from '../categories.js';
+import { categories,mapRegions,appearance,tooltipNote } from '../categories.js';
 
 async function until(test) {
   for (let i=0;i<100;i++) {
@@ -19,7 +19,8 @@ const asset=readFileSync('map.js','utf8').match(/assets\/world-[a-f0-9]+\.json/)
 const world=JSON.parse(readFileSync(resolve('dist',asset)));
 const regions=mapRegions(records,new Set(Object.keys(world.areas)));
 const fills=Object.fromEntries(regions.map(r=>[r.id,r.color]));
-const names=new Map(regions.map(a=>[a.id,a.customData+(a.detail?' · '+a.detail:'')+'\n'+a.title]));
+const caption=a=>[a.customData+(a.detail?' · '+a.detail:''),a.title,tooltipNote(a)].filter(Boolean).join('\n');
+const names=new Map(regions.map(a=>[a.id,caption(a)]));
 const csp = readFileSync('_headers','utf8').match(/Content-Security-Policy: (.*)/)[1];
 const root = resolve('dist');
 const types = {'.js':'application/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.css':'text/css','.svg':'image/svg+xml'};
@@ -116,19 +117,30 @@ try {
     const verifySelection=async enabled=>{
       assert.deepEqual(await checked(),enabled);
       const selection=new Set(enabled);
-      const wanted=Object.fromEntries(regions.map(r=>[r.id,appearance(r.id,r.policies,selection)]));
+      const wanted=Object.fromEntries(regions.map(r=>[r.id,appearance(r.id,r.policies,selection,r.labels)]));
       const actual=await frame.locator('#chartdiv [data-id]').evaluateAll(nodes=>
         nodes.map(n=>[n.dataset.id,n.tagName,n.getAttribute('fill')]));
       for (const [id,tag,color] of actual) {
         assert.equal(color,tag==='circle' && !wanted[id].display ? '#B7C1CB' : wanted[id].color,id);
       }
     };
+    await frame.locator('#country').selectOption('AR');
+    const argentina=frame.locator('path[data-id=AR]');
+    const tooltip=frame.locator('#tooltip');
+    assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
+    assert.match(await tooltip.innerText(),/F-1 不适用/);
+    await toggle('us_green_card');
+    assert.equal(await argentina.getAttribute('fill'),categories.us_green_card.color);
+    assert.match(await tooltip.innerText(),/持美国绿卡免签/);
+    await toggle('us_green_card');
+    assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
+    assert.match(await tooltip.innerText(),/H-1B/);
     await frame.locator('#country').selectOption('CO');
     await toggle('us_visa');
     await verifySelection([]);
     const co=regions.find(a=>a.id==='CO');
-    const detail=appearance(co.id,co.policies,new Set()).detail;
-    assert.equal(await frame.locator('#tooltip').innerText(),co.customData+(detail?' · '+detail:'')+'\n'+co.title);
+    const after={...co,...appearance(co.id,co.policies,new Set(),co.labels)};
+    assert.equal(await frame.locator('#tooltip').innerText(),caption(after));
     if (!touch) {
       await frame.locator('#download').click();
       const download=page.waitForEvent('download');
@@ -136,8 +148,21 @@ try {
       const exported=readFileSync(await (await download).path(),'utf8');
       for (const k of keys) assert.ok(!exported.includes(categories[k].title));
     }
+    for (const k of keys) {
+      await toggle(k);
+      await verifySelection([k]);
+      await toggle(k);
+    }
     for (const k of keys) await toggle(k);
     await verifySelection(keys);
+    await frame.locator('#country').selectOption('MX');
+    const mx=regions.find(a=>a.id==='MX');
+    assert.equal(await frame.locator('#tooltip').innerText(),
+      caption({...mx,...appearance('MX',mx.policies,new Set(keys),mx.labels)}));
+    const tip=await frame.locator('#tooltip').boundingBox();
+    const map=await frame.locator('#chartdiv').boundingBox();
+    assert.ok(tip.x>=map.x && tip.x+tip.width<=map.x+map.width);
+    assert.ok(tip.y>=map.y && tip.y+tip.height<=map.y+map.height);
     for (const k of keys.slice(1)) await toggle(k);
     await verifySelection(['us_visa']);
 

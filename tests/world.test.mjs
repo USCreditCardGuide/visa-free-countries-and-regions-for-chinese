@@ -19,7 +19,8 @@ test('all current destinations map to real shapes, with overseas regions separat
 });
 
 test('every region has a Chinese and English name, independent of its policy',()=>{
-  const all=mapRegions(rows,new Set(Object.keys(areas)));
+  const now=Date.now();
+  const all=mapRegions(rows,new Set(Object.keys(areas)),now);
   assert.equal(all.length,Object.keys(areas).length);
   const known=new Map(rows.map(r=>[r.id,r]));
   for (const a of all) {
@@ -28,7 +29,8 @@ test('every region has a Chinese and English name, independent of its policy',()
     assert.notEqual(a.title,a.id);
     const row=known.get(a.id);
     if (row) {
-      assert.deepEqual(a.policies,[row.display,...(row.also ?? [])]);
+      const rule=row.next && now>=Date.parse(row.next.from) ? row.next : row;
+      assert.deepEqual(a.policies,rule.display===null ? [] : [rule.display,...(rule.also ?? [])]);
       assert.equal(a.title,row.en);
       assert.equal(a.customData,row.zh);
     } else assert.equal(a.display,null);

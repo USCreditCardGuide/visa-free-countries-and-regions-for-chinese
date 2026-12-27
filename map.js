@@ -1,4 +1,4 @@
-import { categories, defaultConditions, appearance, mapRegions, layoutDots } from './categories.js';
+import { categories, defaultConditions, appearance, tooltipNote, toAreas, mapRegions, layoutDots } from './categories.js';
 import { select, zoom, zoomIdentity } from './assets/zoom-0ee65e2e168d.js';
 
 const worldUrl = './assets/world-ba4bd075dcc3.json';
@@ -80,11 +80,11 @@ function createLegend(legend,rows,onChange) {
   filters.setAttribute('role','group');
   filters.setAttribute('aria-label','免签条件，可多选');
   const selected=new Set(defaultConditions);
-  for (const [key,{title,color,optional}] of Object.entries(categories)) {
+  for (const [key,{title,legend:caption,color,optional}] of Object.entries(categories)) {
     if (!optional) {
       const label=document.createElement('span'), swatch=document.createElement('i');
       swatch.style.background=color;
-      label.append(swatch,title);
+      label.append(swatch,caption || title);
       base.append(label);
       continue;
     }
@@ -118,7 +118,8 @@ const dotColor=a=>a.display?a.color:'#B7C1CB';
 
 async function init() {
   const [world,records]=await Promise.all([data(worldUrl),data('./countries.json')]);
-  const rows=mapRegions(records,new Set(Object.keys(world.areas)));
+  const loadedAt=Date.now();
+  const rows=mapRegions(records,new Set(Object.keys(world.areas)),loadedAt);
   const areas=new Map(rows.map(a=>[a.id,a]));
   const land=add(svg,'g',{'fill-rule':'evenodd','stroke-linejoin':'round',stroke:'white'});
   const markers=add(svg,'g',{stroke:'white'}), drawing=add(svg,'g',{'pointer-events':'none'});
@@ -161,6 +162,12 @@ async function init() {
       zh.textContent=a.detail ? a.customData+' · '+a.detail : a.customData;
       en.textContent=a.title;
       tip.replaceChildren(zh,en);
+      const note=tooltipNote(a);
+      if (note) {
+        const caveat=document.createElement('small');
+        caveat.textContent=note;
+        tip.append(caveat);
+      }
       tip.hidden=false;
     }
     pinned=pin ? [id,x,y] : null;
@@ -172,17 +179,37 @@ async function init() {
   }
 
   // Recolor existing geometry in place, preserving zoom, annotations and pin.
-  createLegend(legend,rows,selected=>{
+  let currentSelection=new Set(defaultConditions);
+  function recolor(selected) {
+    currentSelection=selected;
     const saved=pinned;
     dismiss();
     for (const a of rows) {
-      if (!a.policies.some(key=>categories[key].optional)) continue;
-      Object.assign(a,appearance(a.id,a.policies,selected));
+      Object.assign(a,appearance(a.id,a.policies,selected,a.labels));
       a.node.setAttribute('fill',a.color);
       a.dot?.setAttribute('fill',dotColor(a));
     }
     if (saved) show(...saved,true);
-  });
+  }
+  createLegend(legend,rows,recolor);
+  // Also update a tab kept open across a change in the destination's time zone.
+  const pending=records.filter(r=>r.next && Date.parse(r.next.from)>loadedAt);
+  function refreshRules() {
+    const now=Date.now();
+    for (let i=pending.length-1;i>=0;i--) {
+      if (Date.parse(pending[i].next.from)>now) continue;
+      const [record]=pending.splice(i,1);
+      const [updated]=toAreas([record],areas,now);
+      Object.assign(areas.get(record.id),updated);
+      recolor(currentSelection);
+    }
+    if (!pending.length) {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',refreshRules);
+    }
+  }
+  if (pending.length) document.addEventListener('visibilitychange',refreshRules);
+  const timer=pending.length ? setInterval(refreshRules,60000) : null;
 
   const viewport=select(svg);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -338,7 +365,8 @@ async function init() {
       const dx=Math.max(0,(width-2754*s*transform.k)/2-4);
       const dy=Math.max(0,(height-1398*s*transform.k)/2-4);
       const used=new Set(rows.map(a=>a.display));
-      const entries=Object.entries(categories).filter(([key])=>used.has(key)).map(([,c])=>c);
+      const entries=Object.entries(categories).filter(([key])=>used.has(key))
+        .map(([,c])=>({...c,title:c.legend || c.title}));
       await exportMap(action,dx,dy,width-2*dx,height-2*dy,entries);
     } catch (err) {
       console.error(err);

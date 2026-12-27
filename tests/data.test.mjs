@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appearance, categories, toAreas } from '../categories.js';
+import { readFileSync } from 'node:fs';
+import { appearance, categories, toAreas, tooltipNote } from '../categories.js';
 const ids = new Set(['KH', 'CO', 'BR', 'UY']);
 const sample = {id:'KH', zh:'柬埔寨', en:'Cambodia', display:'evisa', also:['on_arrival']};
 test('one fill per region, independent of alternative categories', () => {
@@ -40,4 +41,63 @@ test('conditions are independent, with a stable fill and all matching labels', (
   }
   assert.equal(appearance('XX',['us_visa','evisa'],new Set()).display,'evisa');
   assert.equal(appearance('XX',['us_green_card','on_arrival']).display,'on_arrival');
+});
+
+const records=JSON.parse(readFileSync('countries.json','utf8'));
+const codes=new Set(records.map(r=>r.id));
+const at=(code,when)=>toAreas([records.find(r=>r.id===code)],codes,Date.parse(when))[0];
+
+test('scheduled rules follow the date at the destination, including a return to gray',()=>{
+  const old=at('UY','2027-01-01T02:59:59Z');
+  assert.equal(old.display,'us_visa');
+  assert.equal(old.policies.includes('us_green_card'),false);
+  assert.match(tooltipNote({...old,display:null}),/2027/);
+  const current=at('UY','2027-01-01T03:00:00Z');
+  assert.deepEqual(current.policies,['visa_free']);
+  assert.match(tooltipNote(current),/电子芯片/);
+  assert.equal(at('MK','2026-12-31T22:59:59Z').display,'us_visa');
+  const expired=at('MK','2026-12-31T23:00:00Z');
+  assert.equal(expired.display,null);
+  assert.match(tooltipNote(expired),/到期/);
+});
+
+test('a bad future rule, missing time zone or invalid gray caution blocks release',()=>{
+  const from='2027-01-01T00:00:00Z';
+  for (const next of [{from,display:'typo'}, {from,display:null},
+    {from,display:'evisa',also:['evisa']},{from,display:'evisa',labels:{us_visa:'oops'}},
+    {from:'2027-01-01',display:'visa_free'},{from,display:null,note:'<oops>'}]) {
+    assert.throws(()=>toAreas([{...sample,next}],ids,0));
+  }
+});
+
+test('the four eligibility lists are independent and direct entry is labeled separately',()=>{
+  const entries=toAreas(records,codes,Date.parse('2026-12-27T00:00Z'));
+  const rules=new Map(entries.map(a=>[a.id,a]));
+  const view=(id,...keys)=>{
+    const r=rules.get(id);
+    return appearance(id,r.policies,new Set(keys),r.labels);
+  };
+  assert.equal(view('VG').display,'visa_free');
+  const ar=rules.get('AR');
+  assert.equal(ar.display,null);
+  assert.equal(view('AR','us_visa').display,null);
+  assert.match(tooltipNote(ar),/F-1 不适用/);
+  assert.match(tooltipNote(ar),/有效 H-1B 签证可免签/);
+  assert.equal(view('AR','us_visa','us_green_card').display,'us_green_card');
+  assert.equal(view('AR','us_green_card').display,'us_green_card');
+  assert.equal(view('AR','ca_visa','schengen_visa').display,null);
+  assert.equal(view('CA','us_visa').display,null);
+  assert.equal(view('CA','us_green_card').display,'us_green_card');
+  assert.equal(view('KG','us_green_card','ca_visa').display,'evisa');
+  assert.equal(view('KG','schengen_visa').display,'schengen_visa');
+  assert.equal(view('CL','ca_visa').display,'ca_visa');
+  assert.equal(view('CL','schengen_visa').display,null);
+  assert.equal(view('CO','ca_visa').display,'evisa');
+  assert.equal(view('CO','schengen_visa').display,'schengen_visa');
+  assert.equal(view('MX','ca_visa','schengen_visa').display,'ca_visa');
+  assert.match(view('DE','schengen_visa').detail,/凭申根签入境/);
+  assert.match(tooltipNote(rules.get('PF')),/旅行社/);
+  assert.equal(view('KR','us_visa').display,null);
+  assert.equal(view('SN').display,null);
+  assert.equal(view('IQ').display,'evisa');
 });
