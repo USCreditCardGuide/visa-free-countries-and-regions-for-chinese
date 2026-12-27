@@ -122,7 +122,7 @@
   {"id": "MF", "zh": "法属圣马丁", "en": "Saint Martin", "policies": ["schengen_visa"], "note": "短期申根签须由法国领馆签发、多次入境，有效期6个月至5年。", "labels": {"schengen_visa": "持特定法国申根签免签"}},
   {"id": "MG", "zh": "马达加斯加", "en": "Madagascar", "policies": ["evisa", "on_arrival"]},
   {"id": "MH", "zh": "马绍尔群岛", "en": "Marshall Islands", "policies": [], "note": "须事先向马绍尔群岛移民局申请签证。"},
-  {"id": "MK", "zh": "北马其顿", "en": "North Macedonia", "policies": ["us_visa", "ca_visa", "schengen_visa"], "note": "至2026年12月31日，须持多次入境美签、加签贴签或申根 C 签，超出计划停留期至少5天。每次最多15天，申根 D 签不适用。", "next": {"from": "2027-01-01T00:00:00+01:00", "policies": [], "note": "使馆公布的上一期安排已到期。请向北马其顿使领馆确认新规。"}},
+  {"id": "MK", "zh": "北马其顿", "en": "North Macedonia", "policies": ["us_visa", "ca_visa", "schengen_visa"], "note": "每次最多15天。美、英、加签须为多次入境贴签。申根签须为多次入境 C 签，仅持 D 签不适用。上述签证须在计划离境后至少再有效5天。凭申根签入境，任意180天内累计最多90天。2027年1月1日起也认可美国绿卡、英国电子签等。", "fallbackNote": "2027年1月1日起，持美国绿卡等美、英、加有效居留许可可免签，每次最多15天。", "next": {"from": "2027-01-01T00:00:00+01:00", "policies": ["us_visa", "us_green_card", "ca_visa", "schengen_visa"], "note": "每次最多15天。凭申根 C 类多次签入境，任意180天内累计最多90天，仅持 D 签不适用。2027年内也认可美国或加拿大多次入境贴签、英国签证（含电子签）及美、英、加有效居留许可（含美国绿卡）。上述签证须在计划离境后至少再有效5天。", "fallbackNote": "2027年内，持英国签证（含电子签）或美、英、加有效居留许可可免签，每次最多15天。英签须在计划离境后至少再有效5天。"}},
   {"id": "MM", "zh": "缅甸", "en": "Myanmar", "policies": ["evisa", "on_arrival"], "note": "指定机场可申请落地签，试行期延至2027年8月29日。"},
   {"id": "MN", "zh": "蒙古", "en": "Mongolia", "policies": ["evisa"], "note": "可申请 K2 电子签。"},
   {"id": "MO", "zh": "澳门", "en": "Macao", "policies": [], "note": "内地居民一般须持往来港澳通行证及相应签注。持护照经港澳中转另有条件。"},
