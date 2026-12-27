@@ -1,4 +1,4 @@
-import { categories, mapRegions, layoutDots } from './categories.js';
+import { categories, defaultConditions, appearance, mapRegions, layoutDots } from './categories.js';
 import { select, zoom, zoomIdentity } from './assets/zoom-0ee65e2e168d.js';
 
 const worldUrl = './assets/world-ba4bd075dcc3.json';
@@ -72,6 +72,50 @@ function islandBounds(layer,path,[u,v]) {
   return bounds;
 }
 
+function createLegend(legend,rows,onChange) {
+  const available=new Set(rows.flatMap(a=>a.policies));
+  const base=document.createElement('div'), filters=document.createElement('div');
+  base.className='base-keys';
+  filters.className='filters';
+  filters.setAttribute('role','group');
+  filters.setAttribute('aria-label','免签条件，可多选');
+  const selected=new Set(defaultConditions);
+  for (const [key,{title,color,optional}] of Object.entries(categories)) {
+    if (!optional) {
+      const label=document.createElement('span'), swatch=document.createElement('i');
+      swatch.style.background=color;
+      label.append(swatch,title);
+      base.append(label);
+      continue;
+    }
+    const label=document.createElement('label'), box=document.createElement('input');
+    box.type='checkbox';
+    box.value=key;
+    box.checked=selected.has(key);
+    box.setAttribute('aria-label',title);
+    box.setAttribute('aria-controls','chartdiv');
+    label.style.setProperty('--tone',color);
+    label.append(box,title);
+    if (!available.has(key)) {
+      const pending=document.createElement('small');
+      pending.id='pending-'+key;
+      pending.textContent='数据待补';
+      box.setAttribute('aria-describedby',pending.id);
+      label.append(pending);
+      label.title='暂未收录相关数据，勾选后地图颜色暂不变化';
+    }
+    box.addEventListener('change',()=>{
+      if (box.checked) selected.add(key);
+      else selected.delete(key);
+      onChange(selected);
+    });
+    filters.append(label);
+  }
+  legend.append(base,filters);
+}
+
+const dotColor=a=>a.display?a.color:'#B7C1CB';
+
 async function init() {
   const [world,records]=await Promise.all([data(worldUrl),data('./countries.json')]);
   const rows=mapRegions(records,new Set(Object.keys(world.areas)));
@@ -87,14 +131,8 @@ async function init() {
     if (world.points[id]) {
       const point=world.points[id];
       locators.push({id,point,bounds:islandBounds(land,d,point)});
-      a.dot=add(markers,'circle',{'data-id':id,fill:a.display?a.color:'#B7C1CB'});
+      a.dot=add(markers,'circle',{'data-id':id,fill:dotColor(a)});
     }
-  }
-  for (const {title,color} of Object.values(categories)) {
-    const label=document.createElement('span'), key=document.createElement('i');
-    key.style.background=color;
-    label.append(key,title);
-    byId('legend').append(label);
   }
   const country=byId('country'),tip=byId('tooltip');
   for (const a of rows.slice().sort((a,b)=>a.customData.localeCompare(b.customData,'zh-CN'))) {
@@ -103,12 +141,12 @@ async function init() {
 
   const legend=byId('legend');
   let width,height,s,x0,y0,dots=[],transform=zoomIdentity;
-  let drawingMode=false, stroke=null, tap=null, active, pinned=false;
+  let drawingMode=false, stroke=null, tap=null, active, pinned=null;
   function dismiss() {
     if (active) active.classList.remove('active');
     active=null;
     tip.hidden=true;
-    pinned=false;
+    pinned=null;
     country.value='';
   }
   function show(id,x,y,pin=false) {
@@ -120,18 +158,31 @@ async function init() {
       active=node;
       node.classList.add('active');
       const zh=document.createElement('strong'), en=document.createElement('span');
-      zh.textContent=a.display ? a.customData+' · '+categories[a.display].title : a.customData;
+      zh.textContent=a.detail ? a.customData+' · '+a.detail : a.customData;
       en.textContent=a.title;
       tip.replaceChildren(zh,en);
       tip.hidden=false;
     }
-    pinned=pin;
+    pinned=pin ? [id,x,y] : null;
     if (pin) country.value=id;
     const offset=pin?30:15;
     tip.style.left=Math.max(6,Math.min(width-tip.offsetWidth-6,x-tip.offsetWidth/2))+'px';
     tip.style.top=Math.max(3,Math.min(height-tip.offsetHeight-3,
       y>tip.offsetHeight+offset+4 ? y-offset-tip.offsetHeight : y+offset))+'px';
   }
+
+  // Recolor existing geometry in place, preserving zoom, annotations and pin.
+  createLegend(legend,rows,selected=>{
+    const saved=pinned;
+    dismiss();
+    for (const a of rows) {
+      if (!a.policies.some(key=>categories[key].optional)) continue;
+      Object.assign(a,appearance(a.id,a.policies,selected));
+      a.node.setAttribute('fill',a.color);
+      a.dot?.setAttribute('fill',dotColor(a));
+    }
+    if (saved) show(...saved,true);
+  });
 
   const viewport=select(svg);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -243,7 +294,7 @@ async function init() {
   svg.addEventListener('pointercancel',()=>{tap=null;stroke=null});
   svg.addEventListener('pointerleave',()=>{if (!pinned) dismiss()});
   document.addEventListener('pointerdown',e=>{
-    if (!svg.contains(e.target) && !e.target.closest('nav') && e.target!==country) dismiss();
+    if (!svg.contains(e.target) && !legend.contains(e.target) && !e.target.closest('nav') && e.target!==country) dismiss();
   });
   country.onchange=()=>{
     const id=country.value;
@@ -286,7 +337,9 @@ async function init() {
       // Trim only the unused space around the map, including on portrait screens.
       const dx=Math.max(0,(width-2754*s*transform.k)/2-4);
       const dy=Math.max(0,(height-1398*s*transform.k)/2-4);
-      await exportMap(action,dx,dy,width-2*dx,height-2*dy);
+      const used=new Set(rows.map(a=>a.display));
+      const entries=Object.entries(categories).filter(([key])=>used.has(key)).map(([,c])=>c);
+      await exportMap(action,dx,dy,width-2*dx,height-2*dy,entries);
     } catch (err) {
       console.error(err);
       status.textContent='导出未完成，请重试';
@@ -298,11 +351,13 @@ async function init() {
 }
 
 // Self-contained vector output. The legend remains readable even in a narrow iframe.
-function snapshot(x,y,w,h) {
+function snapshot(x,y,w,h,entries) {
   const scale=2560/Math.max(w,h);
   const width=Math.round(w*scale), height=Math.round(h*scale);
-  const unit=Math.max(16,Math.min(44,width/39));
-  const total=Math.round(height+3*unit);
+  const lines=entries.length>5 ? [entries.filter(c=>!c.optional),entries.filter(c=>c.optional)] : [entries];
+  const units=line=>line.reduce((sum,c)=>sum+c.title.length+2.4,0);
+  const unit=Math.min(44,width/Math.max(39,...lines.map(line=>units(line)+1)));
+  const total=Math.round(height+(1.5+1.5*lines.length)*unit);
   const image=document.createElementNS(ns,'svg');
   image.setAttribute('width',width);
   image.setAttribute('height',total);
@@ -312,15 +367,15 @@ function snapshot(x,y,w,h) {
   const content=add(image,'svg',{width,height,viewBox:[x,y,w,h].join(' '),overflow:'hidden'});
   for (const layer of svg.children) content.appendChild(layer.cloneNode(true));
   for (const node of content.querySelectorAll('[vector-effect]')) node.removeAttribute('vector-effect');
-  const entries=Object.values(categories);
-  const advance=c=>(c.title.length+2.4)*unit;
-  let pos=(width-entries.reduce((acc,c)=>acc+advance(c),0)+unit)/2;
-  const baseline=height+1.42*unit;
-  for (const c of entries) {
-    add(image,'circle',{cx:pos+.41*unit,cy:baseline,r:.41*unit,fill:c.color});
-    add(image,'text',{x:pos+1.15*unit,y:baseline+.35*unit,'font-size':unit,
-      'font-family':'system-ui, sans-serif',fill:'#192b40'}).textContent=c.title;
-    pos+=advance(c);
+  for (const [index,line] of lines.entries()) {
+    let pos=(width-units(line)*unit+unit)/2;
+    const baseline=height+(1.42+index*1.5)*unit;
+    for (const c of line) {
+      add(image,'circle',{cx:pos+.41*unit,cy:baseline,r:.41*unit,fill:c.color});
+      add(image,'text',{x:pos+1.15*unit,y:baseline+.35*unit,'font-size':unit,
+        'font-family':'system-ui, sans-serif',fill:'#192b40'}).textContent=c.title;
+      pos+=(c.title.length+2.4)*unit;
+    }
   }
   return {image,width,height:total};
 }
@@ -334,8 +389,8 @@ function save(blob,type) {
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 
-async function exportMap(type,x,y,w,h) {
-  const {image,width,height}=snapshot(x,y,w,h);
+async function exportMap(type,x,y,w,h,entries) {
+  const {image,width,height}=snapshot(x,y,w,h,entries);
   if (type==='print') {
     byId('printed')?.remove();
     image.id='printed';

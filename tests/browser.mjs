@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
-import { categories,mapRegions } from '../categories.js';
+import { categories,mapRegions,appearance } from '../categories.js';
 
 async function until(test) {
   for (let i=0;i<100;i++) {
@@ -19,7 +19,7 @@ const asset=readFileSync('map.js','utf8').match(/assets\/world-[a-f0-9]+\.json/)
 const world=JSON.parse(readFileSync(resolve('dist',asset)));
 const regions=mapRegions(records,new Set(Object.keys(world.areas)));
 const fills=Object.fromEntries(regions.map(r=>[r.id,r.color]));
-const names=new Map(regions.map(a=>[a.id,a.customData+(a.display?' · '+categories[a.display].title:'')+'\n'+a.title]));
+const names=new Map(regions.map(a=>[a.id,a.customData+(a.detail?' · '+a.detail:'')+'\n'+a.title]));
 const csp = readFileSync('_headers','utf8').match(/Content-Security-Policy: (.*)/)[1];
 const root = resolve('dist');
 const types = {'.js':'application/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.css':'text/css','.svg':'image/svg+xml'};
@@ -100,6 +100,47 @@ try {
       else await page.mouse.move(...pos);
       assert.equal(await frame.locator('#tooltip').innerText(),names.get(id));
     }
+
+    const filters=frame.locator('.filters input[type=checkbox]');
+    const keys=['us_visa','us_green_card','ca_visa','schengen_visa'];
+    const checked=()=>filters.evaluateAll(inputs=>inputs.filter(i=>i.checked).map(i=>i.value));
+    assert.deepEqual(await filters.evaluateAll(inputs=>inputs.map(i=>i.value)),keys);
+    assert.deepEqual(await checked(),['us_visa']);
+    const available=new Set(regions.flatMap(r=>r.policies));
+    assert.equal(await frame.locator('.filters small').count(),keys.filter(k=>!available.has(k)).length);
+    const toggle=async key=>{
+      const box=frame.locator('.filters input[value='+key+']');
+      if (touch) await box.tap();
+      else await box.click();
+    };
+    const verifySelection=async enabled=>{
+      assert.deepEqual(await checked(),enabled);
+      const selection=new Set(enabled);
+      const wanted=Object.fromEntries(regions.map(r=>[r.id,appearance(r.id,r.policies,selection)]));
+      const actual=await frame.locator('#chartdiv [data-id]').evaluateAll(nodes=>
+        nodes.map(n=>[n.dataset.id,n.tagName,n.getAttribute('fill')]));
+      for (const [id,tag,color] of actual) {
+        assert.equal(color,tag==='circle' && !wanted[id].display ? '#B7C1CB' : wanted[id].color,id);
+      }
+    };
+    await frame.locator('#country').selectOption('CO');
+    await toggle('us_visa');
+    await verifySelection([]);
+    const co=regions.find(a=>a.id==='CO');
+    const detail=appearance(co.id,co.policies,new Set()).detail;
+    assert.equal(await frame.locator('#tooltip').innerText(),co.customData+(detail?' · '+detail:'')+'\n'+co.title);
+    if (!touch) {
+      await frame.locator('#download').click();
+      const download=page.waitForEvent('download');
+      await frame.locator('[data-action=svg]').click();
+      const exported=readFileSync(await (await download).path(),'utf8');
+      for (const k of keys) assert.ok(!exported.includes(categories[k].title));
+    }
+    for (const k of keys) await toggle(k);
+    await verifySelection(keys);
+    for (const k of keys.slice(1)) await toggle(k);
+    await verifySelection(['us_visa']);
+
     const first=areas.first();
     const width=(await first.boundingBox()).width;
     if (touch) await frame.locator('#plus').tap();
@@ -127,14 +168,16 @@ try {
       assert.equal(await frame.locator('#chartdiv path[stroke-linecap=round]').count(),0);
       await frame.locator('#done').click();
     } else {
-      for (const w of [320,360,844,390]) {
+      for (const w of [320,360,390,650,680,844,390]) {
         await page.setViewportSize({width:w,height:650});
         await until(()=>frame.evaluate(w=>{
           const box=document.getElementById('legend').getBoundingClientRect();
-          const labels=[...document.querySelectorAll('#legend span')];
-          return innerWidth===w && document.documentElement.scrollWidth===w && labels.length===4 && labels.every(t=>{
+          const labels=[...document.querySelectorAll('#legend span,#legend label')];
+          return innerWidth===w && document.documentElement.scrollWidth===w && labels.length===7 && labels.every(t=>{
             const r=t.getBoundingClientRect();
-            return r.left>=0&&r.right<=w&&r.top>=box.top&&r.bottom<=innerHeight;
+            const target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+            return r.left>=0&&r.right<=w&&r.top>=box.top&&r.bottom<=innerHeight &&
+              (t.tagName!=='LABEL' || t.contains(target));
           });
         },w));
       }

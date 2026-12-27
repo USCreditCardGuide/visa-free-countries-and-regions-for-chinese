@@ -87,19 +87,64 @@ footer a:hover { text-decoration:underline }
 }
 
 #legend {
-  display:flex; gap:6px clamp(12px,2.9vw,32px); min-height:44px; align-items:center;
-  justify-content:center; flex-wrap:wrap; padding:9px 6px; font-size:14px;
-  border-top:1px solid #e1e6ec; color:#26394d
+  position:relative; display:flex; justify-content:center; align-items:center;
+  flex-wrap:wrap; gap:3px 22px; padding:6px 8px; border-top:1px solid #e1e6ec;
+  color:#26394d; font-size:14px; pointer-events:none
 }
-#legend span { display:inline-flex; align-items:center; white-space:nowrap; gap:6px }
-#legend i { width:11px; height:11px; border-radius:50% }
-@media (max-width:480px) {
-  #legend { font-size:12px; column-gap:12px }
-  #legend span { gap:4px }
-  #legend i { width:9px; height:9px }
+.base-keys, .base-keys span, .filters label { display:flex; align-items:center; white-space:nowrap }
+.base-keys { gap:23px; min-height:26px }
+.base-keys span { gap:6px }
+.base-keys i { width:11px; height:11px; border-radius:50% }
+.filters { display:grid; grid-template-columns:repeat(4,auto); gap:2px 7px }
+.filters label {
+  gap:6px; padding:0 8px; min-height:36px; border-radius:7px; cursor:pointer;
+  pointer-events:auto; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent
 }
-@media (max-width:327px) {
-  #legend { column-gap:8px; font-size:11px }
+.filters label:hover { background:#f2f6f9 }
+.filters label:has(:checked) { background:color-mix(in srgb,var(--tone) 13%,white) }
+.filters small { font-size:11px; color:#617185 }
+.filters input {
+  -webkit-appearance:none; appearance:none; display:grid; place-items:center; margin:0; cursor:pointer;
+  width:17px; height:17px; border-radius:4px; border:2px solid var(--tone); background:white
+}
+.filters input:checked { background:var(--tone) }
+.filters input:checked::before {
+  content:''; width:4px; height:8px; border:solid white; border-width:0 2px 2px 0;
+  transform:translateY(-1px) rotate(45deg)
+}
+.filters input[value=us_visa]:checked::before { border-color:#3f3207 }
+.filters input:focus-visible { outline:2px solid #1466af; outline-offset:2px }
+@media (forced-colors:active) {
+  .filters input { appearance:auto }
+}
+@media (min-width:950px) {
+  .base-keys { padding-right:22px; border-right:1px solid #d9e1e8 }
+}
+@media (min-width:651px) and (max-width:700px) {
+  #legend { font-size:13px }
+  .filters label { padding-inline:5px }
+}
+@media (max-width:650px) {
+  #legend { font-size:13px; padding-inline:4px }
+  .filters { grid-template-columns:repeat(2,auto); column-gap:12px }
+  .filters label { min-height:40px; padding-inline:7px }
+  .base-keys i { width:10px; height:10px }
+}
+@media (max-width:370px) {
+  #legend { font-size:12px }
+  .filters { column-gap:5px }
+  .filters label { gap:4px; padding-inline:4px }
+  .filters small { font-size:10px }
+}
+@media (max-width:305px) {
+  .filters { column-gap:0 }
+  .filters label { flex-wrap:wrap; max-width:132px; align-content:center; row-gap:0 }
+  .filters small { margin-left:21px }
+}
+@media (max-height:470px) {
+  #legend { padding-block:3px; font-size:12px }
+  .filters label { min-height:31px; padding-inline:4px; gap:4px }
+  .filters small { font-size:10px }
 }
 @media print {
   body {display:block;height:auto}
@@ -108,4 +153,3 @@ footer a:hover { text-decoration:underline }
 }
 @page { size: landscape; margin:8mm }
 button:disabled { opacity:.45; cursor:default; background-color:transparent }
-#legend { pointer-events:none; position:relative }

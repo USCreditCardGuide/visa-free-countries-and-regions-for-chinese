@@ -1,10 +1,27 @@
 // The first JSFiddle color for China also represented mainland China itself.
 export const categories = {
-  visa_free:  { title: '免签', color: '#39AC69' },
-  on_arrival: { title: '落地签', color: '#1C4FAF' },
-  evisa:      { title: '电子签', color: '#52B9F4' },
-  us_visa:    { title: '持有美签可以免签', color: '#F2C333' }
+  visa_free:     { title: '免签', color: '#39AC69' },
+  on_arrival:    { title: '落地签', color: '#1C4FAF' },
+  evisa:         { title: '电子签', color: '#52B9F4' },
+  us_visa:       { title: '持美签免签', color: '#F2C333', optional: true },
+  us_green_card: { title: '持美国绿卡免签', color: '#008481', optional: true },
+  ca_visa:       { title: '持加签免签', color: '#D84E46', optional: true },
+  schengen_visa: { title: '持申根签免签', color: '#8856C6', optional: true }
 };
+
+export const defaultConditions = ['us_visa'];
+const defaults = new Set(defaultConditions);
+
+// A single fill per region. Honor the data's order for ties, independent of
+// click order. The tooltip lists every matching conditional exemption.
+export function appearance(id, policies, selected=defaults) {
+  const matches=policies.filter(key=>categories[key].optional && selected.has(key));
+  const base=policies.find(key=>!categories[key].optional);
+  const display=policies.includes('visa_free') ? 'visa_free' : matches[0] ?? base ?? null;
+  const color=categories[display]?.color ?? (id==='AQ'?'#EBEDEF':'#DDE1E5');
+  const labels=categories[display]?.optional ? matches : display ? [display] : [];
+  return {display,color,detail:labels.map(key=>categories[key].title).join('、')};
+}
 
 export function toAreas(records, ids) {
   if (!Array.isArray(records) || records.length === 0) throw Error('Missing country list');
@@ -23,7 +40,8 @@ export function toAreas(records, ids) {
         [display, ...also].some(key => typeof key !== 'string' || !Object.hasOwn(categories, key))) {
       throw Error('Check categories for ' + id);
     }
-    return { id, title: en, customData: zh, display, color: categories[display].color };
+    const policies=[display,...also];
+    return { id, title: en, customData: zh, policies, ...appearance(id,policies) };
   });
 }
 
@@ -185,7 +203,7 @@ export function mapRegions(records, ids) {
     }
     return {
       id, customData:name?.[0] || id, title:name?.[1] || id,
-      display:null, color:id==='AQ'?'#EBEDEF':'#DDE1E5'
+      policies:[], ...appearance(id,[])
     };
   });
 }

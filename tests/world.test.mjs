@@ -28,7 +28,7 @@ test('every region has a Chinese and English name, independent of its policy',()
     assert.notEqual(a.title,a.id);
     const row=known.get(a.id);
     if (row) {
-      assert.equal(a.display,row.display);
+      assert.deepEqual(a.policies,[row.display,...(row.also ?? [])]);
       assert.equal(a.title,row.en);
       assert.equal(a.customData,row.zh);
     } else assert.equal(a.display,null);
