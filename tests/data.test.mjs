@@ -93,7 +93,7 @@ test('the four eligibility lists are independent and direct entry is labeled sep
   assert.equal(view('AR','ca_visa','schengen_visa').display,null);
   assert.equal(view('CA','us_visa').display,null);
   assert.equal(view('CA','us_green_card').display,'us_green_card');
-  assert.equal(view('KG','us_green_card','ca_visa').display,null);
+  assert.equal(view('KG','us_green_card','ca_visa').display,'evisa');
   assert.equal(view('KG','schengen_visa').display,'schengen_visa');
   assert.equal(view('CL','ca_visa').display,'ca_visa');
   assert.equal(view('CL','schengen_visa').display,null);
@@ -110,11 +110,29 @@ test('the four eligibility lists are independent and direct entry is labeled sep
 test('simple e-visas follow the reviewed list, including alternate routes',()=>{
   const simple=toAreas(records,codes,Date.parse('2026-12-27T00:00Z'))
     .filter(r=>r.policies.includes('evisa')).map(r=>r.id).sort();
-  assert.deepEqual(simple,'BT CI CM DJ EG ET GA GN ID IQ JO KE KH LA LK MG MM MN MS MW PK RW SA SL ST TG TJ TZ UG VN ZA'.split(' '));
+  assert.deepEqual(simple,'BH BT CI CM DJ EG ET GA GN GQ ID IQ JO KE KG KH LA LK MD MG MM MN MS MW NG NP PG PK RW SA SL ST TG TJ TZ UA UG VN ZA'.split(' '));
   assert.equal(categories.evisa.title,'简单电子签');
-  const bh=at('BH','2026-12-27T00:00Z');
-  assert.equal(bh.display,'on_arrival');
-  assert.match(bh.note,/巴林国际机场.*14天或30天/);
+  assert.match(at('BH','2026-12-27T00:00Z').note,/巴林国际机场.*14天或30天/);
+});
+
+test('restoring e-visas preserves every existing route and its display priority',()=>{
+  const keys=['us_visa','us_green_card','ca_visa','schengen_visa'];
+  const previous={
+    BH:['on_arrival'], NP:['on_arrival'],
+    KG:['us_visa','schengen_visa'], MD:keys,
+    GQ:[], NG:[], PG:[], UA:[]
+  };
+  for (const [id,prior] of Object.entries(previous)) {
+    const area=at(id,'2026-12-27T00:00Z');
+    assert.deepEqual(area.policies,[...prior,'evisa'],id);
+    for (let mask=0;mask<16;mask++) {
+      const enabled=new Set(keys.filter((_,i)=>mask & (1<<i)));
+      const shown=appearance(id,area.policies,enabled,area.labels);
+      const preferred=prior.find(key=>key==='on_arrival'||enabled.has(key));
+      assert.equal(shown.display,preferred??'evisa',id);
+      assert.match(tooltipNote({...area,...shown}),/电子签/,id);
+    }
+  }
 });
 
 test('substantive review stays visible in gray and Colombia still follows the selected credentials',()=>{
