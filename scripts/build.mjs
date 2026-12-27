@@ -4,12 +4,18 @@ import { build } from 'esbuild';
 import { contentTypes, maxBytes, mapAssets } from '../release.js';
 import { mapRegions } from '../categories.js';
 import { world } from './world.mjs';
+import { articleData } from './article.mjs';
 
 const read=f=>readFileSync(f,'utf8');
 const files=Object.fromEntries(Object.keys(contentTypes).map(f=>[f,read(f)]));
 if (Buffer.byteLength(JSON.stringify(files))+512>maxBytes) throw Error('Release too large');
 const {areas,points}=world();
-const rows=mapRegions(JSON.parse(files['countries.json']),new Set(Object.keys(areas)));
+const records=JSON.parse(files['countries.json']);
+const rows=mapRegions(records,new Set(Object.keys(areas)));
+const article=articleData(records,rows);
+mkdirSync('build',{recursive:true});
+writeFileSync('build/visa-index.json',JSON.stringify(article.index,null,2)+'\n');
+writeFileSync('build/visa-policies.md',article.markdown);
 for (const a of rows) {
   if (a.title===a.id || a.customData===a.id || !/\p{Script=Han}/u.test(a.customData)) {
     throw Error('Check the bilingual region name for '+a.id);

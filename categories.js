@@ -16,7 +16,7 @@ export const limitedUsVisaPatternId = 'ar-us-visa';
 export { limitedUsVisaPatternId as argentinaPatternId };
 
 // Keep route priority independent of legend order, data order and click order.
-const priority = [
+export const priority = [
   'visa_free', 'us_green_card', 'us_visa', 'ca_visa', 'schengen_visa', 'evisa', 'on_arrival'
 ];
 
