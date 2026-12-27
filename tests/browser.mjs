@@ -147,7 +147,14 @@ try {
     assert.equal(await frame.locator('#tooltip').innerText(),caption(after));
     assert.equal(await frame.locator('path[data-id=CO]').getAttribute('fill'),'#DDE1E5');
     assert.match(await tooltip.innerText(),/电子签.*数据点.*难/);
-    for (const [id,name] of [['BH','巴林'],['NP','尼泊尔']]) {
+    for (const id of ['BW','CD','LS','SH','SS']) {
+      await frame.locator('#country').selectOption(id);
+      const area=regions.find(r=>r.id===id);
+      assert.equal(await tooltip.innerText(),caption(area),id);
+      assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),
+        id==='BW'?categories.evisa.color:'#DDE1E5',id);
+    }
+    for (const [id,name] of [['BH','巴林'],['NP','尼泊尔'],['ZW','津巴布韦']]) {
       await frame.locator('#country').selectOption(id);
       assert.equal(await heading.textContent(),name+' · 简单电子签、落地签');
       assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),categories.evisa.color);

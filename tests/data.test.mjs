@@ -110,7 +110,7 @@ test('the four eligibility lists are independent and direct entry is labeled sep
 test('simple e-visas follow the reviewed list, including alternate routes',()=>{
   const simple=toAreas(records,codes,Date.parse('2026-12-27T00:00Z'))
     .filter(r=>r.policies.includes('evisa')).map(r=>r.id).sort();
-  assert.deepEqual(simple,'BH BT CI CM DJ EG ET GA GN GQ ID IQ JO KE KG KH LA LK MD MG MM MN MS MW NG NP PG PK RW SA SL ST TG TJ TZ UA UG VN ZA'.split(' '));
+  assert.deepEqual(simple,'BH BT BW CI CM DJ EG ET GA GN GQ ID IQ JO KE KG KH LA LK MD MG MM MN MS MW NG NP PG PK RW SA SL ST TG TJ TZ UA UG VN ZA ZW'.split(' '));
   assert.equal(categories.evisa.title,'简单电子签');
   assert.match(at('BH','2026-12-27T00:00Z').note,/巴林国际机场.*14天或30天/);
 });
@@ -118,9 +118,9 @@ test('simple e-visas follow the reviewed list, including alternate routes',()=>{
 test('restored e-visas follow selected exemptions and precede visas on arrival',()=>{
   const keys=['us_green_card','us_visa','ca_visa','schengen_visa'];
   const previous={
-    BH:['on_arrival'], NP:['on_arrival'],
+    BH:['on_arrival'], NP:['on_arrival'], ZW:['on_arrival'],
     KG:['us_visa','schengen_visa'], MD:keys,
-    GQ:[], NG:[], PG:[], UA:[]
+    BW:[], GQ:[], NG:[], PG:[], UA:[]
   };
   for (const [id,prior] of Object.entries(previous)) {
     const area=at(id,'2026-12-27T00:00Z');
@@ -134,6 +134,19 @@ test('restored e-visas follow selected exemptions and precede visas on arrival',
       if (prior.includes('on_arrival')) assert.equal(shown.detail,'简单电子签、落地签',id);
       assert.match(tooltipNote({...area,...shown}),/电子签/,id);
     }
+  }
+});
+
+test('e-visa notes explain document and application requirements even on gray destinations',()=>{
+  const notes={
+    BW:/认证.*护照.*合并.*PDF/, ZW:/电子签.*落地签/,
+    CD:/邀请函.*身份证明.*口岸.*7天/, LS:/暂停.*邮件.*体检/,
+    SH:/医疗转运.*48小时.*无犯罪记录.*旧护照/, SS:/黄热病.*担保人.*邀请函/
+  };
+  for (const [id,pattern] of Object.entries(notes)) {
+    const area=at(id,'2026-12-27T00:00Z');
+    if (id!=='BW' && id!=='ZW') assert.deepEqual(area.policies,[],id);
+    assert.match(tooltipNote(area),pattern,id);
   }
 });
 
@@ -152,7 +165,7 @@ test('substantive review stays visible in gray and Colombia still follows the se
     const enabled=new Set(keys.filter((_,i)=>mask & (1<<i)));
     const shown=appearance(co.id,co.policies,enabled,co.labels);
     assert.equal(shown.display,['us_green_card','us_visa','schengen_visa'].find(k=>enabled.has(k))??null);
-    assert.match(tooltipNote({...co,...shown}),/停留90天.*入境时.*180天.*电子签.*数据点.*难/);
+    assert.match(tooltipNote({...co,...shown}),/停留90天.*入境时.*180天.*电子签.*6个月.*最低月薪.*10倍.*医疗保险.*数据点.*难/);
   }
 });
 

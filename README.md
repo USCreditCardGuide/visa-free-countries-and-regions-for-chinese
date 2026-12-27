@@ -38,15 +38,15 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 
 ## 简单电子签复核（2026 年 12 月 27 日）
 
-以中国普通护照持有人短期自由行为准。能在线申请，材料通常可自行准备的电子签或电子旅行授权，归入“简单电子签”。数月银行流水、资金证明及保险都算个人可备材料。需要邀请函的，须确认有面向散客、可单独办理的常规服务。实质审核财力及回国约束力、要求特定担保人或尚未确认有简易途径的，保留其他适用分类及提示。个案仍可能补件或被拒。
+以中国普通护照持有人短期自由行为准。能在线申请，材料通常可自行准备的电子签或电子旅行授权，归入“简单电子签”。数月银行流水、资金证明及保险通常可自行准备。护照副本需认证的，保留电子签并在备注中明确写出。需要邀请函的，须确认有面向散客、可单独办理的常规服务。实质审核财力及回国约束力、要求特定担保人或尚未确认有简易途径的，保留其他适用分类及提示。个案仍可能补件或被拒。
 
-原 JSFiddle 有 43 个地区包含电子签记录（含与其他颜色重叠的记录），上版地图有 59 个，合并去重后复核了 63 个。本次保留原图的 36 个以及上版已修正的加蓬、伊拉克和巴基斯坦，合计 39 个。按所有适用分类统计，含同时符合落地签或第三国证件免签的目的地。完整名单见[数据测试](tests/data.test.mjs)。下表补充[初次核对记录](data/visa-review-2026-12-27.md)中电子签分类的变更依据。
+原 JSFiddle 有 43 个地区包含电子签记录（含与其他颜色重叠的记录），上版地图有 59 个，合并去重后复核了 63 个。本次保留原图的 38 个以及上版已修正的加蓬、伊拉克和巴基斯坦，合计 41 个。按所有适用分类统计，含同时符合落地签或第三国证件免签的目的地。完整名单见[数据测试](tests/data.test.mjs)。下表补充[初次核对记录](data/visa-review-2026-12-27.md)中电子签分类的变更依据。
 
 | 目的地及资料 | 处理依据 |
 | --- | --- |
 | [澳大利亚](<https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600/tourist-stream-overseas>)、[新西兰](<https://www.immigration.govt.nz/process-to-apply/applying-for-a-visa/providing-evidence-and-documents-to-support-your-visa-application/genuine-intentions-to-visit-or-work-in-new-zealand/>) | 访客签审核财力和离境意愿。澳大利亚相关岛屿同样不标浅蓝。保留新西兰[从澳大利亚出发的 NZeTA 安排](<https://www.immigration.govt.nz/about-us/news-centre/easier-travel-from-australia-to-new-zealand-for-chinese-visitors/>)。 |
-| [哥伦比亚](<https://cancilleria.gov.co/en/node/26938>) | 申请要求包括财力证明。难度说明沿用[原文](<https://www.uscreditcardguide.com/china-visa-free-map/>)的申请反馈，未推算通过率。保留[有条件免签](<https://cancilleria.gov.co/normograma/compilacion/docs/resolucion_minrelaciones_5488_2022.htm>)，停留时间和过境签例外参考[中国领事服务网](<https://cs.mfa.gov.cn/zggmcg/ljmdd/nmz_657827/glby_658201/>)。 |
-| [巴林](<https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/type/visit-visa-two-weeks-single-entry/>) | 两周单次电子签需近三个月银行流水。保留简单电子签和落地签。 |
+| [哥伦比亚](<https://cancilleria.gov.co/en/node/26938>) | 电子签要求用近六个月的流水证明月收入至少达法定最低月薪的十倍，另需医疗保险。难度说明沿用[原文](<https://www.uscreditcardguide.com/china-visa-free-map/>)的申请反馈，未推算通过率。保留[有条件免签](<https://cancilleria.gov.co/normograma/compilacion/docs/resolucion_minrelaciones_5488_2022.htm>)，停留时间和过境签例外参考[中国领事服务网](<https://cs.mfa.gov.cn/zggmcg/ljmdd/nmz_657827/glby_658201/>)。 |
+| [巴林](<https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/type/visit-visa-two-weeks-single-entry/>) | 两周单次电子签需近三个月银行流水，显示至少1,000美元的稳定收入。保留简单电子签和落地签。 |
 | [尼泊尔](<https://immigration.gov.np/eta-visa-nepal/>) | 移民局可直接签发 ETA，与[落地签预填表](<https://nepaliport-new.immigration.gov.np/on-arrival/IO01>)分开。两项都保留。 |
 | [吉尔吉斯斯坦](<https://m.bjnews.com.cn/detail/1761976291129254.html>) | 保留长期美签、申根签免签。另有[电子签申请表](<https://www.evisa.e-gov.kg/images/turism_ts.pdf#page=1>)，如需邀请函，[中国护照持有人](<https://globalconnect.uz/kyrgyzstan-visa-for-chinese-citizens>)可向[旅行社单独申请](<https://globus-kyrgyzstan.kg/en/visa/>)。 |
 | [摩尔多瓦](<https://mfa.gov.md/en/content/visa-regime-foreigners>) | 保留原有四项证件免签。[电子签网站的邀请函名单](<https://www.evisa.gov.md/Info/StateCuInvitatie/1000?c=en-US>)与外交部信息有出入，按外交部的名单及[材料要求](<https://mfa.gov.md/en/content/types-visas-requirements>)归入简单电子签。[申请入口](<https://www.evisa.gov.md/VisaFile/Inregistrare/?c=en-US>)有每日名额限制。 |
@@ -55,12 +55,22 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 | [巴布亚新几内亚](<https://icsa.gov.pg/zh-hans/explore-visa/visit/visitor>) | 自由行可凭本人申请信、行程及资金证明等申请电子签。[团队落地签](<https://icsa.gov.pg/do-i-need-a-visa?country=CN&purpose=visit>)只在备注说明。 |
 | [乌克兰](<https://mfa.gov.ua/en/consular-affairs/entry-and-stay-foreigners-ukraine/e-visa>) | 电子签需资金证明和医疗保险。保留战时签发及入境提醒。 |
 | [加纳](<https://evisa.immigration.gov.gh/applicant-guide.html>)、[特立尼达和多巴哥](<https://foreign.gov.tt/documents/489315/896007/eVisas_Supporting_Documents_%E7%94%B5%E5%AD%90%E7%AD%BE%E8%AF%81%E6%89%80%E9%9C%80%E8%AF%81%E6%98%8E%E6%96%87%E4%BB%B6.pdf/4681e8a8-f710-a4b7-db7f-49dc09327ada#page=1>) | 本次未调整，仍需核实除财力证明以外的申请条件。 |
-| [圣赫勒拿](<https://evisa.sainthelena.gov.sh/faq/>)、[纳米比亚](<https://na.china-embassy.gov.cn/chn/lsyw/lsbhyxz/202604/W020260428821885098451.pdf#page=7>)、[乍得](<https://evisa.td/>) | 需核实财力、保险或公证等材料。 |
-| [博茨瓦纳](<https://gov.bw/visa-applications/visa-application-tourism-visa?page=0>)、[布基纳法索](<https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-short-term-visa/>) | 申请材料分别涉及认证副本、体检证明。 |
-| [毛里塔尼亚](<https://mr.china-embassy.gov.cn/lsfw/zytz/202607/t20260717_11985414.htm>)、[南苏丹](<https://tradeinfohub.gov.ss/procedure/308/step/499>)、[圭亚那](<https://portal.gov.gy/services/SVC-A59EC2>) | 邀请函或当地担保人。 |
-| [索马里](<https://usa.mfa.gov.so/how-to-apply-somali-evisa-online/>)、[土库曼斯坦](<https://www.gov.uk/foreign-travel-advice/turkmenistan/entry-requirements>) | 未确认中国普通护照自由行的简易办理条件，保留办签和口岸提醒。 |
-| [刚果（金）](<https://cs.mfa.gov.cn/zggmcg/ljmdd/fz_648564/ggj_649497/zggslg_649551/>)、[莱索托](<https://www.homeaffairs.gov.ls/e-visa/>)、[津巴布韦](<https://zw.china-embassy.gov.cn//zjjbbw/fjxz/>) | 维持上次对原图的修正，前两者灰色，津巴布韦落地签。 |
-| [加蓬](<https://cs.mfa.gov.cn/zggmcg/ljmdd/fz_648564/jp_649807/>)、[伊拉克](<https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/ylk_648128/rjjl_648138/>)、[巴基斯坦](<https://visa.nadra.gov.pk/Chinese_guide.pdf#page=4>) | 维持上版对原图的修正，出发前在线申请，具体入境要求见备注。 |
+| [圣赫勒拿](<https://evisa.sainthelena.gov.sh/faq/>) | 保险须涵盖医疗转运。停留满48小时还需无犯罪记录证明、旧护照及现护照所有页面等。 |
+| [纳米比亚](<https://na.china-embassy.gov.cn/chn/lsyw/lsbhyxz/202604/W020260428821885098451.pdf#page=7>)、[乍得](<https://evisa.td/>) | 纳米比亚境外申请注意公证、译本及翻译证明。乍得保留原有材料提示。 |
+| [博茨瓦纳](<https://gov.bw/visa-applications/visa-application-tourism-visa?page=1>) | 恢复简单电子签。网申要求经认证的护照副本等材料，须合成一个 PDF。 |
+| [布基纳法索](<https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-short-term-visa/>) | 需无传染病的体检证明和覆盖停留期的医疗保险。 |
+| [毛里塔尼亚](<https://mr.china-embassy.gov.cn/lsfw/zytz/202607/t20260717_11985414.htm>)、[圭亚那](<https://portal.gov.gy/services/SVC-A59EC2>) | 邀请函或当地担保人。 |
+| [南苏丹](<https://tradeinfohub.gov.ss/procedure/308/step/499>) | 官方通用清单列出邀请函和黄热病疫苗接种证明。[申请人反馈](<https://www.tripadvisor.com/ShowTopic-g2201790-i24471-k15457572-South_Sudan_eVisa_notes-South_Sudan.html>)还涉及当地担保人，具体以申请途径为准。 |
+| [索马里](<https://www.immigration.gov.so/news/somalia-launches-e-visa-etas-system>)、[土库曼斯坦](<https://www.gov.uk/foreign-travel-advice/turkmenistan/entry-requirements>) | 索马里须提前申请电子旅行授权，[接待方材料说明](<https://dstravel.so/faq/>)提到邀请函。土库曼斯坦电子签注意旅行社担保和办理口岸。 |
+| [刚果（金）](<https://evisa.gouv.cd/helps/faqs>) | 可提前申请入境批件，抵达后另付费办理7天签证。当地邀请函的公证、认证及邀请人身份证明见[申请人反馈](<https://www.tripadvisor.co.uk/ShowTopic-g294186-i9962-k15528750-DRC_evisa_notes-Democratic_Republic_of_the_Congo.html>)。 |
+| [莱索托](<https://www.homeaffairs.gov.ls/e-visa/>) | 电子签系统暂停，改用邮件申请。担保人来信、体检等见[政府公布的申请清单](<https://www.gov.ls/eservice/format-for-non-citizens-service-delivery-charter/>)。 |
+| [津巴布韦](<https://www.zimimmigration.gov.zw/?p=7186>) | 中国在 B 类名单，移民局鼓励提前在线办签。保留[落地签](<https://zw.china-embassy.gov.cn//zjjbbw/fjxz/>)，恢复简单电子签，按[官网建议](<https://www.evisa.gov.zw/faq.html>)提醒提前三周申请。 |
+| [阿富汗](<https://eafghans.com/e-visa/visa-requirements.html>) | 资格查询同时检查国籍和居住地。中国护照搭配美国居住地可申请，搭配中国居住地则不可申请。[入境口岸](<https://evisa.mfa.gov.af/>)仅限喀布尔国际机场。 |
+| [科威特](<https://kuwaitvisa.moi.gov.kw/tourist-visa-instructions>) | 按证件和居留条件核对资格，海合会居民注意职业要求。[中国驻科威特使馆说明](<https://kw.china-embassy.gov.cn/chn/lsfw/fkxz/200908/t20090824_1647722.htm>)。 |
+| [利比亚](<https://evisa.gov.ly/visa-types?type=tourist>) | 需注册旅行社担保及团组函件，另有资金要求。 |
+| [叙利亚](<https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/xly_648004/rjjl_648014/>) | 电子签受理情况须确认。保留使馆安全提醒及[以色列出入境记录限制](<https://www.gov.uk/foreign-travel-advice/syria/entry-requirements>)。 |
+| [委内瑞拉](<https://francia.consuladovenezuela.org/?page_id=14314>) | 电子签需财力、住宿及行程材料。无犯罪记录证明按领区核对，另见[驻华使馆清单](<https://china.embajada.gob.ve/tramites-a-extranjeros/visas/visa-de-turista-t/>)。 |
+| [加蓬](<https://cs.mfa.gov.cn/zggmcg/ljmdd/fz_648564/jp_649807/>)、[伊拉克](<https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/ylk_648128/rjjl_648138/>)、[巴基斯坦](<https://visa.nadra.gov.pk/Chinese_guide.pdf#page=4>) | 均需出发前在线申请。加蓬在机场贴签时还须携带健康及接种证明。[巴基斯坦驻华使馆](<https://www.pakbj.org/evisainstructions/56.htm>)列明个人游客可用酒店预订代替邀请函。 |
 
 ## 本地运行
 
