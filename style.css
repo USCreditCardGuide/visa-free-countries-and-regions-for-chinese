@@ -1,0 +1,71 @@
+* { box-sizing:border-box }
+:root { color:#192b40; font:14px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif; background:white; color-scheme:light }
+body {
+  margin:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto; height:100vh; height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+header, nav, h1, button, footer { display:flex; align-items:center }
+header, footer { justify-content:space-between; padding:8px clamp(12px,2.5vw,32px) }
+header { position:relative; z-index:5; border-bottom:1px solid #dee5eb; background:#fff }
+h1 { margin:0; font-size:clamp(15px,2.3vw,20px); line-height:1.2; letter-spacing:.015em; gap:9px }
+header svg { width:20px; height:20px; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; fill:none }
+h1 svg { width:25px; height:25px; stroke-width:1.55; color:#16699e }
+nav { gap:3px }
+button {
+  padding:0; background:white; color:#29435c; border:0; font:inherit; font-weight:550; border-radius:7px;
+  height:40px; min-width:40px; cursor:pointer; justify-content:center; gap:6px; touch-action:manipulation;
+}
+button:hover, button[aria-expanded=true] { background:#eef4f8; color:#105e96 }
+button:focus-visible, a:focus-visible { outline:2px solid #1466af; outline-offset:1px }
+#full { padding:0 12px; font-size:14px; background:#e8f3fb; color:#13567c; margin-left:5px }
+#full:hover { background:#d8ebf8 }
+#download { margin-left:12px; position:relative }
+#download::before { content:''; position:absolute; left:-8px; height:21px; width:1px; background:#d8e0e6 }
+#exports {
+  position:absolute; right:13px; top:calc(100% - 3px); min-width:142px; background:#fff;
+  border:1px solid #dbe3ec; border-radius:8px; box-shadow:0 4px 18px #122c4721; padding:5px;
+}
+#exports .amcharts-export-menu { position:relative; opacity:1; font-size:14px }
+#exports .amcharts-export-menu > ul > li > a { display:block; border-radius:5px; padding:10px 14px }
+#exports .amcharts-export-menu > ul > li:hover > a { background:#e8f3fb; color:#13567c }
+#exports p { max-width:205px; padding:0 9px }
+main { position:relative; min-width:0; background:#f4f6f8 }
+#chartdiv { width:100%; height:100%; overflow:hidden }
+#status, noscript { position:absolute; top:44%; width:100%; text-align:center; color:#475f71 }
+footer { font-size:12px; color:#566979; border-top:1px solid #e1e6ec; padding-block:10px }
+footer a { color:#155986; text-decoration:none }
+footer a:hover { text-decoration:underline }
+.embedded footer, :fullscreen footer, .short, .shrink, .is-full .expand { display:none }
+.is-full .shrink { display:inline }
+@media (max-width:570px) {
+  header { padding:5px 8px }
+  h1 { gap:5px }
+  h1 svg { width:20px; height:20px }
+  .long, #full span { display:none }
+  .short { display:inline }
+  nav { gap:0 }
+  #download { margin-left:4px }
+  #download::before { left:-2px }
+  #full { padding:0; margin-left:2px }
+  footer { justify-content:center; gap:4px; flex-wrap:wrap; padding:8px; font-size:11px }
+}
+@media (max-width:370px) {
+  h1 svg, #download::before { display:none }
+  button { min-width:36px }
+  #download { margin-left:0 }
+}
+@media (max-width:310px) {
+  header { justify-content:center }
+  h1 { display:none }
+}
+@media (max-height:470px) {
+  header { padding-block:2px }
+  footer { display:none }
+  #exports { max-height:calc(100dvh - 52px); overflow:auto }
+}
+
+#legend { position:relative; min-width:0; min-height:40px; border-top:1px solid #e1e6ec; overflow:hidden; width:100% }
+#chartdiv a { white-space:nowrap }
+@media (max-width:345px) {
+  #legend { min-height:54px }
+}

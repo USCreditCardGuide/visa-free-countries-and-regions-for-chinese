@@ -1,0 +1,17 @@
+{
+  "name": "usccg-visa-map",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check map.js && npm test && npm run build",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "dependencies": {
+    "ammap3": "3.21.15"
+  },
+  "devDependencies": {
+    "playwright-core": "1.57.0"
+  }
+}
