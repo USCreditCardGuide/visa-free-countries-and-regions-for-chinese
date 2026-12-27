@@ -39,11 +39,16 @@ function checkText(value,id) {
 
 // A caution without a classification can be attached to a gray destination.
 // Review both sides of a scheduled rule before it is allowed into a release.
-function rule(id,{display,also=[],labels={},note='',fallbackNote=''}) {
-  const policies=display===null ? [] : [display,...also];
-  if (!Array.isArray(also) || new Set(policies).size!==policies.length ||
-      policies.some(key=>typeof key!=='string'||!Object.hasOwn(categories,key)) ||
-      (display===null && (also.length || !note))) throw Error('Check categories for '+id);
+function rule(id,source) {
+  const {policies,labels={},note='',fallbackNote=''}=source;
+  if (Object.hasOwn(source,'display') || Object.hasOwn(source,'also')) {
+    throw Error('Use policies instead of display/also for '+id);
+  }
+  if (!Array.isArray(policies) || new Set(policies).size!==policies.length ||
+      policies.some(key=>typeof key!=='string'||!Object.hasOwn(categories,key))) {
+    throw Error('Check policies for '+id);
+  }
+  if (!policies.length && !note) throw Error('Missing note for '+id);
   if (note!=='') checkText(note,id);
   if (fallbackNote!=='') checkText(fallbackNote,id);
   for (const [key,value] of Object.entries(labels)) {

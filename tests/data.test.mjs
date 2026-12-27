@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { appearance, categories, toAreas, tooltipNote } from '../categories.js';
 const ids = new Set(['KH', 'CO', 'BR', 'UY']);
-const sample = {id:'KH', zh:'柬埔寨', en:'Cambodia', display:'evisa', also:['on_arrival']};
+const sample = {id:'KH', zh:'柬埔寨', en:'Cambodia', policies:['on_arrival','evisa']};
 test('one fill per region, independent of alternative categories', () => {
   const areas = toAreas([sample,
-    {id:'CO', zh:'哥伦比亚', en:'Colombia', display:'us_visa', also:['evisa']},
-    {id:'BR', zh:'巴西', en:'Brazil', display:'visa_free'},
-    {...sample,id:'UY',display:'on_arrival',also:[]}], ids);
+    {id:'CO', zh:'哥伦比亚', en:'Colombia', policies:['evisa','us_visa']},
+    {id:'BR', zh:'巴西', en:'Brazil', policies:['visa_free']},
+    {...sample,id:'UY',policies:['on_arrival']}], ids);
   assert.deepEqual(areas.map(a => a.color), ['#52B9F4','#F2C333','#39AC69','#1C4FAF']);
+  assert.equal(areas[0].detail,'简单电子签、落地签');
   assert.equal(areas[0].customData, '柬埔寨');
   assert.equal(areas[0].title, 'Cambodia');
 });
 test('invalid data stops deployment', () => {
-  for (const change of [{id:'ZZ'},{en:''},{zh:'<script>'},{regionLabel:'<b>'},{display:'visa'},{also:['evisa']},{also:['na']}]) {
+  for (const change of [{id:'ZZ'},{en:''},{zh:'<script>'},{regionLabel:'<b>'}]) {
     assert.throws(() => toAreas([{...sample,...change}], ids));
   }
   assert.throws(() => toAreas([sample,sample], ids));
@@ -65,13 +66,32 @@ test('scheduled rules follow the date at the destination, including a return to 
   assert.match(tooltipNote(expired),/到期/);
 });
 
-test('a bad future rule, missing time zone or invalid gray caution blocks release',()=>{
+test('current and scheduled rules use the same policies array and reject legacy fields',()=>{
   const from='2027-01-01T00:00:00Z';
-  for (const next of [{from,display:'typo'}, {from,display:null},
-    {from,display:'evisa',also:['evisa']},{from,display:'evisa',labels:{us_visa:'oops'}},
-    {from:'2027-01-01',display:'visa_free'},{from,display:null,note:'<oops>'}]) {
-    assert.throws(()=>toAreas([{...sample,next}],ids,0));
+  const {id,zh,en}=sample;
+  for (const bad of [
+    {}, {policies:null}, {policies:'evisa'}, {policies:['typo']}, {policies:[null]},
+    {policies:['evisa','evisa']}, {policies:['evisa'],labels:{us_visa:'oops'}},
+    {policies:[]}, {policies:[],note:'<oops>'},
+    {policies:['evisa'],display:'visa_free'}, {policies:['evisa'],also:['on_arrival']}
+  ]) {
+    assert.throws(()=>toAreas([{id,zh,en,...bad}],ids,0));
+    assert.throws(()=>toAreas([{...sample,next:{from,...bad}}],ids,0));
   }
+  assert.throws(()=>toAreas([{...sample,next:{from:'2027-01-01',policies:['visa_free']}}],ids,0));
+});
+
+test('a scheduled change replaces all policies and notes at the effective time',()=>{
+  const next={from:'2027-01-01T00:00:00+08:00',policies:['evisa','visa_free'],note:'新说明'};
+  const row={...sample,note:'原说明',labels:{on_arrival:'指定口岸落地签'},next};
+  const when=Date.parse(next.from);
+  const [before]=toAreas([row],ids,when-1);
+  const [after]=toAreas([row],ids,when);
+  assert.equal(before.detail,'简单电子签、指定口岸落地签');
+  assert.equal(tooltipNote(before),'原说明');
+  assert.equal(after.detail,'免签、简单电子签');
+  assert.equal(tooltipNote(after),'新说明');
+  assert.deepEqual(after.labels,{});
 });
 
 test('the four eligibility lists are independent and direct entry is labeled separately',()=>{
@@ -171,7 +191,7 @@ test('longer stays add a separate e-visa option without changing the visa-free f
   };
   for (const [id,pattern] of Object.entries(limits)) {
     const a=at(id,'2026-12-27T00:00Z');
-    assert.deepEqual(a.policies,['visa_free','evisa'],id);
+    assert.deepEqual(new Set(a.policies),new Set(['visa_free','evisa']),id);
     assert.equal(a.color,categories.visa_free.color,id);
     assert.equal(a.detail,'免签、简单电子签',id);
     assert.match(tooltipNote(a),pattern,id);
@@ -246,7 +266,7 @@ test('US destinations keep the EVUS reminder without repeating the green card la
     const record=byId.get(code);
     assert.match(record.note,/十年期? B1、B2 或 B1\/B2 美签.*事先完成 EVUS 登记/,code);
     assert.doesNotMatch(record.note,/按永久居民返美规定办理/,code);
-    assert.ok(record.also.includes('us_green_card'),code);
+    assert.ok(record.policies.includes('us_green_card'),code);
   }
   assert.match(byId.get('MP').fallbackNote,/EVS-TAP.*暂停/);
 });
