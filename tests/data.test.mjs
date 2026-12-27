@@ -55,6 +55,10 @@ test('scheduled rules follow the date at the destination, including a return to 
   const current=at('UY','2027-01-01T03:00:00Z');
   assert.deepEqual(current.policies,['visa_free']);
   assert.match(tooltipNote(current),/电子芯片/);
+  assert.match(current.note,/限旅游或商务，不含参会.*90天.*再延90天/);
+  for (const note of [old.note,old.fallbackNote,current.note]) {
+    assert.match(note,/卡拉斯科.*拉古纳-德尔绍斯.*蒙得维的亚.*科洛尼亚.*卡梅洛/);
+  }
   assert.equal(at('MK','2026-12-31T22:59:59Z').display,'us_visa');
   const expired=at('MK','2026-12-31T23:00:00Z');
   assert.equal(expired.display,null);
@@ -105,6 +109,49 @@ test('the four eligibility lists are independent and direct entry is labeled sep
   assert.equal(view('KR','us_visa').display,null);
   assert.equal(view('SN').display,null);
   assert.equal(view('IQ').display,'evisa');
+});
+
+test('Argentina signals limited US visa eligibility with a fill only',()=>{
+  const ar=at('AR','2026-12-27T00:00Z');
+  const keys=['us_visa','us_green_card','ca_visa','schengen_visa'];
+  for (let mask=0;mask<16;mask++) {
+    const enabled=new Set(keys.filter((_,i)=>mask & (1<<i)));
+    const shown=appearance(ar.id,ar.policies,enabled,ar.labels);
+    const green=enabled.has('us_green_card');
+    assert.equal(shown.display,green?'us_green_card':null);
+    assert.equal(shown.detail,green?categories.us_green_card.title:'');
+    assert.equal(shown.color,green?categories.us_green_card.color:
+      enabled.has('us_visa')?'url(#ar-us-visa)':'#DDE1E5');
+    assert.match(tooltipNote({...ar,...shown}),/B1\/B2.*F-1.*不免签/);
+  }
+});
+
+test('additional routes keep visa-free priority and show the right conditions',()=>{
+  const keys=['us_green_card','us_visa','ca_visa','schengen_visa'];
+  for (const [id,other] of Object.entries({
+    GE:keys, RS:['us_green_card','us_visa','schengen_visa'], PH:['us_visa','ca_visa','schengen_visa']
+  })) {
+    const a=at(id,'2026-12-27T00:00Z');
+    assert.deepEqual(new Set(a.policies),new Set(['visa_free',...other]),id);
+    assert.equal(appearance(id,a.policies,new Set()).detail,'免签',id);
+    const all=appearance(id,a.policies,new Set(keys),a.labels);
+    assert.equal(all.display,'visa_free',id);
+    assert.equal(all.detail,['visa_free',...other].map(k=>categories[k].title).join('、'),id);
+    assert.match(a.note,id==='PH'?/7天免签.*再延14天.*不可叠加/:/30天.*180天.*90天/,id);
+  }
+  const ke=at('KE','2026-12-27T00:00Z');
+  assert.equal(ke.display,'visa_free');
+  assert.equal(ke.detail,'免签、电子旅行授权（eTA）');
+  assert.match(ke.note,/出发前.*获批/);
+  const gt=at('GT','2026-12-27T00:00Z');
+  assert.deepEqual(gt.policies,[]);
+  assert.match(tooltipNote(gt),/绿卡.*连续居住满3年.*仍须提前办签/);
+  const pn=at('PN','2026-12-27T00:00Z');
+  assert.deepEqual(pn.policies,['on_arrival']);
+  assert.match(pn.note,/同一艘船.*14天/);
+  const no=at('NO','2026-12-27T00:00Z');
+  assert.deepEqual(no.policies,['schengen_visa']);
+  for (const note of [no.note,no.fallbackNote]) assert.match(note,/斯瓦尔巴.*申根入境次数/);
 });
 
 test('simple e-visas follow the reviewed list, including alternate routes',()=>{
@@ -204,7 +251,10 @@ test('destination notes preserve stay limits, entry points and document requirem
   assert.match(byId.get('AO').note,/每次最多30天，每年累计最多90天/);
   assert.match(byId.get('TR').note,/每180天内累计不超过90天/);
   assert.match(byId.get('PH').note,/14天.*马尼拉和宿务指定机场.*2028年1月15日/);
-  assert.match(byId.get('HN').note,/至少还有效6个月.*报备并获批/);
+  assert.match(byId.get('HN').note,/^即使免签.*报备并获批。.*联系人.*邀请函.*至少还有效6个月/);
+  assert.match(byId.get('WS').note,/30天.*90天访客许可.*不叠加/);
+  assert.match(byId.get('EG').note,/落地签.*2,000美元现金.*往返机票.*酒店订单/);
+  assert.match(byId.get('BO').note,/行程单.*财力证明.*全程酒店订单.*备案.*邀请函.*黄热病/);
   assert.match(byId.get('MZ').note,/30天.*至少提前48小时/);
   assert.match(byId.get('PG').note,/落地签仅限.*旅行社团队/);
   assert.match(byId.get('DO').note,/旅游卡/);
@@ -226,8 +276,9 @@ test('the travel scope is shared, including when a filter is off or a new rule t
   for (const record of records) {
     for (const rule of [record,record.next].filter(Boolean)) {
       for (const note of [rule.note,rule.fallbackNote].filter(Boolean)) {
-        // A tourist card is an entry document.
-        assert.doesNotMatch(note,/旅游(?!卡)|商务|受雇|参会|研讨会|工作签证|旅行目的|访洪目的/,record.id);
+        // Uruguay explicitly excludes conferences from the new business exemption.
+        const shared=record.id==='UY' && rule===record.next ? note.replace('限旅游或商务，不含参会。','') : note;
+        assert.doesNotMatch(shared,/旅游(?!卡)|商务|受雇|参会|研讨会|工作签证|旅行目的|访洪目的/,record.id);
       }
     }
   }

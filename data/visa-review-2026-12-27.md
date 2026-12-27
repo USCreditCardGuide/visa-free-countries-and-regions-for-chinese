@@ -1,6 +1,6 @@
 # 中国普通护照短期旅行入境政策核对记录
 
-核对日期为 2026 年 12 月 27 日。对照迁移版的 139 条数据，逐项复核地图着色，并检查底图中其余目的地。下表按地区代码排列，记录核对当天的分类。后续变更以 [countries.json](../countries.json) 和主管部门公告为准。
+本文保留 2026 年 12 月 27 日首次核对的快照，含当时的统计和分类。当天后续调整见 [README 中的免签、落地签和简单电子签复核](../README.md)。当前地图以 [countries.json](../countries.json) 和 [categories.js](../categories.js) 为准。
 
 ## 统计口径
 
@@ -20,7 +20,7 @@
 
 ## 需要复核的例外
 
-- 阿根廷只在勾选美国绿卡时着色。阿方按 O、J 整类列出，仅列 H-1B，未列 F 类。按[美国签证分类表](https://travel.state.gov/content/dam/visas/Statistics/Non-Immigrant-Statistics/MonthlyNIVIssuances/Nonimmigrant%20Visa%20Symbols.pdf)，O-3、J-2 分属 O、J 类，H-4 和 F-2 不在适用范围。配偶应按自己持有的有效证件判断。
+- 阿根廷初版只在勾选美国绿卡时着色，复核后另用黄白斜纹提示部分美签适用。阿方按 O、J 整类列出，仅列 H-1B，未列 F 类。按[美国签证分类表](https://travel.state.gov/content/dam/visas/Statistics/Non-Immigrant-Statistics/MonthlyNIVIssuances/Nonimmigrant%20Visa%20Symbols.pdf)，O-3、J-2 分属 O、J 类，H-4 和 F-2 不在适用范围。配偶应按自己持有的有效证件判断。
 - 乌拉圭按当地 2027 年 1 月 1 日零时生效。北马其顿按使馆公布的临时安排到期日撤色，若有续期公告须更新。其他含日期的提示没有设置定时切换。
 - 塞内加尔的公开名单和中国驻塞使馆对普通护照的出行提醒有冲突，按须先办签处理。斯威士兰官方名单有歧义，未凭通用电子签网站给中国护照着色。
 - 黑山航空公布的 2026 年 11 月新规列入加签，政府概览未列入。图上已提示先向使领馆核实。苏丹落地签的出发地限制据航空服务机构转述的驻华使馆通知，另附中国驻苏使馆的安全提醒。

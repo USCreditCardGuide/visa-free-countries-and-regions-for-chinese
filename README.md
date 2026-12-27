@@ -30,11 +30,30 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 
 截至 2026 年 12 月 27 日，已核对原图合并后的 139 条记录并补充其他目的地。各地条件、资料链接、与原图的差异及特殊口径见[逐地区核对记录](data/visa-review-2026-12-27.md)。普通护照短期旅游以目的地当局最新规定为准。
 
-- `note` 是入境条件。`labels` 可以覆盖某一类别的提示标题，例如区分进入申根区与第三国免签。若无符合勾选条件的颜色，`fallbackNote` 可在灰色状态显示。阿根廷仅在勾选美国绿卡时着色，其他时候由灰色提示说明适用的美签类别。
+- `note` 是入境条件。`labels` 可以覆盖某一类别的提示标题，例如区分进入申根区与第三国免签。没有匹配分类时，`fallbackNote` 可继续显示提醒。
+- 阿根廷仅接受部分美签。勾选美签且未勾选美国绿卡时显示黄白斜纹，适用和不适用的签证类别见备注，不增加分类或图例。勾选美国绿卡时仍为深青色，两项都未选时为灰色。
 - `regionLabel` 是固定的地理标注，例如“关岛 · 美国属地 · 凭美签入境”中的“美国属地”。灰色时仍显示，多种证件同时匹配时只显示一次。属地的入境政策仍逐项填写。
 - 只需在灰色地区附提醒时，用 `display: null` 和非空的 `note`，不填其他分类。
 - 已确认生效日的规则可放入 `next`。其中 `from` 必须指定时区，其他字段完整描述届时替换的分类与说明。日期按目的地当地时间换算。页面初始加载、切回页面、到期后一分钟内都会检查。普通文本中的日期不会触发自动变色。到期后核实最新公告，移除已完成的切换并相应更新测试。
 - 修改数据时同步补充来源和适用范围。对单独国家的证件优惠逐条查证，保留有分歧的口径，不从一种证件推断另一种证件。
+
+## 免签和落地签复核（2026 年 12 月 27 日）
+
+| 目的地和来源 | 本次处理 |
+| --- | --- |
+| [阿根廷](<https://cshan.cancilleria.gob.ar/es/exenci%C3%B3n-de-visado-para-ciudadanos-chinos-ave-para-ingresar-la-rep%C3%BAblica-argentina>) | 用黄白斜纹提示美签类别限制，保留原有美国绿卡分类和 30 天的说明。 |
+| [格鲁吉亚](<https://www.matsne.gov.ge/en/document/view/2867377>) | 保留[普通护照免签](<https://ge.china-embassy.gov.cn/chn/lsfw/202405/t20240527_11312566.htm>)，补充[第 256 号令](<https://matsne.gov.ge/en/document/download/2867377/0/en/pdf#page=2>)所列美签、美国绿卡、加签和申根签的停留规则。 |
+| [塞尔维亚](<https://www.mfa.gov.rs/en/citizens/travel-serbia/visa-requirements>) | 补充美签、美国绿卡和申根签。[塞外交部答疑](https://www.mfa.gov.rs/en/citizens/frequently-asked-questions)说明了中国护照持有人的 30 天和 90 天两种情形。 |
+| [菲律宾](<https://cn.chongqingpcg.ph/>) | 区分[指定机场 14 天免签](<https://www.nia.gov.cn/n1817144/c1830153/content.html>)和[持指定签证 7 天免签](<https://beijingpe.dfa.gov.ph/images/2020/visa-eng-chn/Visa-Free-for-Chinese-Nationals_in_English.pdf#page=1>)，仅后者可申请延长 14 天。 |
+| [危地马拉](<https://minex.gob.gt/index.php/din/3020-disposiciones-especiales-de-cambio-de-categoria-de-visado>) | 按[第 29 条](<https://igm.gob.gt/wp-content/uploads/2025/09/24.1.3-Reglamento-de-Visas-ACUERDO-NUMERO-IGM-015-2025.pdf#page=12>)提示持有效居留且能证明连续居住满 3 年的条件，保留灰色。 |
+| [肯尼亚](<https://immigration.go.ke/eta/>) | 增加免签，保留出发前须取得[电子旅行授权](<https://etakenya.go.ke/general-information/>)的说明。 |
+| [萨摩亚](<https://mpmc.gov.ws/divisions/immigration/permits-2/>) | 按[互免协定](https://ws.china-embassy.gov.cn/eng/lsfw_142098/lszj/202507/t20250703_11664605.htm)保留免签，另说明抵达时申请访客许可的条件。 |
+| [皮特凯恩群岛](<https://www.government.pn/immigration>) | 以同船抵离、停留不超过 14 天的短期访客签为准，列为落地签。 |
+| [埃及](<https://cs.mfa.gov.cn/zggmcg/ljmdd/fz_648564/aj_648628/rjjl_648638/>) | 补充落地签现金数额、往返机票和酒店订单，保留[开罗机场数字落地签](<https://eg.china-embassy.gov.cn/lsfw/202608/t20260801_11996650.htm>)说明。 |
+| [玻利维亚](<https://santacruz.china-consulate.gov.cn/chn/lgzxtz/202604/t20260422_11897787.htm>) | 提醒备齐行程、财力和住宿材料，前往黄热病疫区还需接种证明。 |
+| [洪都拉斯](<https://hn.china-embassy.gov.cn/lqfw/zytz/202612/t20261225_12086245.htm>) | 将事先报备并获批的要求置于首句，提示联系人和邀请函。 |
+| [乌拉圭](<https://www.gub.uy/presidencia/comunicacion/noticias/uruguay-exime-ciudadanos-chinos-presentar-visa-consular-viajes-turismo>) | 保留[现行条件](<https://cs.mfa.gov.cn/zggmcg/ljmdd/nmz_657827/wlg_658511/rjjl_658521/>)。当地 2027 年 1 月 1 日起切换到免签，注明芯片护照、到访目的、五个入境口岸和停留期限。 |
+| [挪威](https://www.sysselmesteren.no/en/visas-and-immigration) | 斯瓦尔巴群岛未单独绘制。在挪威备注中解释当地免签和往返申根区所需的入境次数。 |
 
 ## 简单电子签复核（2026 年 12 月 27 日）
 

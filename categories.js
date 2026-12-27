@@ -11,6 +11,7 @@ export const categories = {
 
 export const defaultConditions = ['us_visa'];
 const defaults = new Set(defaultConditions);
+export const argentinaPatternId = 'ar-us-visa';
 
 // Keep route priority independent of legend order, data order and click order.
 const priority = [
@@ -21,7 +22,12 @@ export function appearance(id, policies, selected=defaults, labels={}) {
   const matches=priority.filter(key=>policies.includes(key) &&
     (!categories[key].optional || selected.has(key)));
   const display=matches[0] ?? null;
-  const color=categories[display]?.color ?? (id==='AQ'?'#EBEDEF':'#DDE1E5');
+  // Only some US visa classes qualify. Use a visual cue without a blanket
+  // visa label, and let a matching green card take its normal priority.
+  let color=categories[display]?.color ?? (id==='AQ'?'#EBEDEF':'#DDE1E5');
+  if (id==='AR' && !display && selected.has('us_visa') && policies.includes('us_green_card')) {
+    color='url(#'+argentinaPatternId+')';
+  }
   return {display,color,detail:matches.map(key=>labels[key] || categories[key].title).join('、')};
 }
 

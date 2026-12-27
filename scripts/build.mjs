@@ -38,4 +38,4 @@ const deps=[...new Set(Object.keys(bundle.metafile.inputs).filter(p=>p.startsWit
 const notices=deps.map(pkg=>pkg+'\n'+read('node_modules/'+pkg+'/LICENSE')).join('\n');
 asset('zoom','/*!\n'+notices+'*/\n'+bundle.outputFiles[0].text,'js');
 if (process.exitCode) console.error('Update the asset URLs in map.js, then deploy the new static assets before publishing.');
-console.log(rows.length,'named regions,',rows.filter(a=>a.display).length,'colored,',rows.filter(r=>points[r.id]).length,'small-country markers.');
+console.log(rows.length,'named regions,',rows.filter(a=>a.display).length,'with matching categories,',rows.filter(r=>points[r.id]).length,'small-country markers.');

@@ -1,4 +1,4 @@
-import { categories, defaultConditions, appearance, tooltipNote, toAreas, mapRegions, layoutDots } from './categories.js';
+import { categories, defaultConditions, appearance, argentinaPatternId, tooltipNote, toAreas, mapRegions, layoutDots } from './categories.js';
 import { select, zoom, zoomIdentity } from './assets/zoom-0ee65e2e168d.js';
 
 const worldUrl = './assets/world-ba4bd075dcc3.json';
@@ -121,6 +121,11 @@ async function init() {
   const loadedAt=Date.now();
   const rows=mapRegions(records,new Set(Object.keys(world.areas)),loadedAt);
   const areas=new Map(rows.map(a=>[a.id,a]));
+  const stripes=add(add(svg,'defs'),'pattern',{
+    id:argentinaPatternId,patternUnits:'userSpaceOnUse',width:2,height:2
+  });
+  add(stripes,'rect',{width:2,height:2,fill:'#fff'});
+  add(stripes,'rect',{width:1,height:2,fill:categories.us_visa.color});
   const land=add(svg,'g',{'fill-rule':'evenodd','stroke-linejoin':'round',stroke:'white'});
   const markers=add(svg,'g',{stroke:'white'}), drawing=add(svg,'g',{'pointer-events':'none'});
   const locators=[];
@@ -217,6 +222,9 @@ async function init() {
     transform=t;
     dismiss();
     const scale=t.k*s,x=t.applyX(x0),y=t.applyY(y0);
+    // Keep each band readable at phone size and narrow when zoomed in.
+    const band=Math.max(2,Math.min(5,12*scale));
+    stripes.setAttribute('patternTransform','rotate(45) scale('+band/scale+')');
     for (const layer of [land,drawing]) layer.setAttribute('transform','translate('+x+' '+y+') scale('+scale+')');
     land.setAttribute('stroke-width',Math.min(1.15,width/960*Math.sqrt(t.k)));
     dots=layoutDots(locators,2754*s,scale,x,y,t.k);
@@ -421,6 +429,15 @@ async function exportMap(type,x,y,w,h,entries) {
   const {image,width,height}=snapshot(x,y,w,h,entries);
   if (type==='print') {
     byId('printed')?.remove();
+    // The hidden live map still owns its IDs in print media. Reference the
+    // printed copy's pattern so that browsers can paint the stripes.
+    for (const pattern of image.querySelectorAll('pattern[id]')) {
+      const fill='url(#'+pattern.id+')';
+      pattern.id='printed-'+pattern.id;
+      for (const node of image.querySelectorAll('[fill="'+fill+'"]')) {
+        node.setAttribute('fill','url(#'+pattern.id+')');
+      }
+    }
     image.id='printed';
     image.style.display='none';
     image.style.height='auto';

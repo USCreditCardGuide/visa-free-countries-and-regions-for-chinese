@@ -129,7 +129,10 @@ try {
     const argentina=frame.locator('path[data-id=AR]');
     const tooltip=frame.locator('#tooltip');
     const heading=tooltip.locator('strong');
-    assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
+    assert.equal(await argentina.getAttribute('fill'),'url(#ar-us-visa)');
+    assert.deepEqual(await frame.locator('#chartdiv pattern#ar-us-visa rect').evaluateAll(
+      rects=>rects.map(r=>r.getAttribute('fill'))),['#fff',categories.us_visa.color]);
+    assert.equal(await heading.textContent(),'阿根廷');
     const ar=regions.find(a=>a.id==='AR');
     assert.equal(await tooltip.innerText(),caption(ar));
     await toggle('us_green_card');
@@ -137,11 +140,12 @@ try {
     assert.equal(await tooltip.innerText(),
       caption({...ar,...appearance('AR',ar.policies,new Set(['us_visa','us_green_card']),ar.labels)}));
     await toggle('us_green_card');
-    assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
+    assert.equal(await argentina.getAttribute('fill'),'url(#ar-us-visa)');
     assert.equal(await tooltip.innerText(),caption(ar));
     await frame.locator('#country').selectOption('CO');
     await toggle('us_visa');
     await verifySelection([]);
+    assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
     const co=regions.find(a=>a.id==='CO');
     const after={...co,...appearance(co.id,co.policies,new Set(),co.labels)};
     assert.equal(await frame.locator('#tooltip').innerText(),caption(after));
@@ -164,6 +168,7 @@ try {
       const download=page.waitForEvent('download');
       await frame.locator('[data-action=svg]').click();
       const exported=readFileSync(await (await download).path(),'utf8');
+      assert.ok(!exported.includes('url(#ar-us-visa)'));
       assert.ok(exported.includes('简单电子签'));
       assert.ok(!exported.includes('电子签 / ETA'));
       for (const k of keys) assert.ok(!exported.includes(categories[k].title));
@@ -226,8 +231,26 @@ try {
         await frame.locator('[data-action='+type+']').click();
         const bytes=readFileSync(await (await download).path());
         assert.ok(bytes.toString('hex',0,4).startsWith(header));
-        if (type==='svg') assert.ok(bytes.toString().includes(categories.visa_free.title));
+        if (type==='svg') {
+          const exported=bytes.toString();
+          assert.ok(exported.includes(categories.visa_free.title));
+          assert.ok(exported.includes('id="ar-us-visa"'));
+          assert.ok(exported.includes('fill="url(#ar-us-visa)"'));
+        }
       }
+      await frame.evaluate(()=>{window.print=()=>{}});
+      await frame.locator('#download').click();
+      await frame.locator('[data-action=print]').click();
+      await page.emulateMedia({media:'print'});
+      const printed=frame.locator('#printed path[data-id=AR]');
+      await printed.waitFor();
+      assert.equal(await printed.evaluate(path=>{
+        const id=path.getAttribute('fill').match(/^url\(#(.+)\)$/)[1];
+        return document.getElementById('printed').contains(document.getElementById(id));
+      }),true);
+      await frame.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+      await page.emulateMedia({media:'screen'});
+      assert.equal(await frame.locator('#printed').count(),0);
       await frame.locator('#download').click();
       await frame.locator('[data-action=draw]').click();
       await page.mouse.move(160,210);
