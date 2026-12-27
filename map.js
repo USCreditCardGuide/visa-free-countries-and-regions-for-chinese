@@ -159,7 +159,7 @@ async function init() {
       active=node;
       node.classList.add('active');
       const zh=document.createElement('strong'), en=document.createElement('span');
-      zh.textContent=a.detail ? a.customData+' · '+a.detail : a.customData;
+      zh.textContent=[a.customData,a.regionLabel,a.detail].filter(Boolean).join(' · ');
       en.textContent=a.title;
       tip.replaceChildren(zh,en);
       const note=tooltipNote(a);

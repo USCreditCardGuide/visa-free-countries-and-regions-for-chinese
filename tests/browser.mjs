@@ -19,7 +19,7 @@ const asset=readFileSync('map.js','utf8').match(/assets\/world-[a-f0-9]+\.json/)
 const world=JSON.parse(readFileSync(resolve('dist',asset)));
 const regions=mapRegions(records,new Set(Object.keys(world.areas)));
 const fills=Object.fromEntries(regions.map(r=>[r.id,r.color]));
-const caption=a=>[a.customData+(a.detail?' · '+a.detail:''),a.title,tooltipNote(a)].filter(Boolean).join('\n');
+const caption=a=>[[a.customData,a.regionLabel,a.detail].filter(Boolean).join(' · '),a.title,tooltipNote(a)].filter(Boolean).join('\n');
 const names=new Map(regions.map(a=>[a.id,caption(a)]));
 const csp = readFileSync('_headers','utf8').match(/Content-Security-Policy: (.*)/)[1];
 const root = resolve('dist');
@@ -128,6 +128,7 @@ try {
     await frame.locator('#country').selectOption('AR');
     const argentina=frame.locator('path[data-id=AR]');
     const tooltip=frame.locator('#tooltip');
+    const heading=tooltip.locator('strong');
     assert.equal(await argentina.getAttribute('fill'),'#DDE1E5');
     const ar=regions.find(a=>a.id==='AR');
     assert.equal(await tooltip.innerText(),caption(ar));
@@ -155,13 +156,24 @@ try {
       assert.ok(!exported.includes('电子签 / ETA'));
       for (const k of keys) assert.ok(!exported.includes(categories[k].title));
     }
+    await frame.locator('#country').selectOption('GU');
+    assert.equal(await heading.textContent(),'关岛 · 美国属地');
     for (const k of keys) {
       await toggle(k);
       await verifySelection([k]);
+      const route={us_visa:' · 凭美签入境',us_green_card:' · 凭绿卡返美'}[k] || '';
+      assert.equal(await heading.textContent(),'关岛 · 美国属地'+route);
       await toggle(k);
     }
     for (const k of keys) await toggle(k);
     await verifySelection(keys);
+    await frame.locator('#country').selectOption('PR');
+    assert.equal(await heading.textContent(),'波多黎各 · 美国属地 · 凭美签入境、凭绿卡返美');
+    await frame.locator('#country').selectOption('AS');
+    assert.equal(await heading.textContent(),'美属萨摩亚 · 美国属地');
+    assert.equal(await frame.locator('path[data-id=AS]').getAttribute('fill'),'#DDE1E5');
+    await frame.locator('#country').selectOption('DE');
+    assert.equal(await heading.textContent(),'德国 · 申根区 · 凭申根签入境');
     for (const id of ['AU','NZ']) {
       await frame.locator('#country').selectOption(id);
       assert.equal(await frame.locator('path[data-id='+id+']').getAttribute('fill'),'#DDE1E5');

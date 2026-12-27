@@ -14,7 +14,7 @@ test('one fill per region, independent of alternative categories', () => {
   assert.equal(areas[0].title, 'Cambodia');
 });
 test('invalid data stops deployment', () => {
-  for (const change of [{id:'ZZ'},{en:''},{zh:'<script>'},{display:'visa'},{also:['evisa']},{also:['na']}]) {
+  for (const change of [{id:'ZZ'},{en:''},{zh:'<script>'},{regionLabel:'<b>'},{display:'visa'},{also:['evisa']},{also:['na']}]) {
     assert.throws(() => toAreas([{...sample,...change}], ids));
   }
   assert.throws(() => toAreas([sample,sample], ids));
@@ -134,6 +134,14 @@ test('substantive review stays visible in gray and Colombia still follows the se
     assert.equal(shown.display,['us_visa','us_green_card','schengen_visa'].find(k=>enabled.has(k))??null);
     assert.match(tooltipNote({...co,...shown}),/停留90天.*入境时.*180天.*电子签.*数据点.*难/);
   }
+});
+
+test('only the five US territories have the label and American Samoa keeps its separate entry rules',()=>{
+  const rows=toAreas(records,codes);
+  assert.deepEqual(rows.filter(a=>a.regionLabel==='美国属地').map(a=>a.id).sort(),['AS','GU','MP','PR','VI']);
+  const samoa=rows.find(a=>a.id==='AS');
+  assert.deepEqual(samoa.policies,[]);
+  assert.match(tooltipNote(samoa),/入境许可/);
 });
 
 test('US destinations keep the EVUS reminder without repeating the green card label',()=>{

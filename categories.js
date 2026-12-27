@@ -49,13 +49,14 @@ export function toAreas(records, ids, now=Date.now()) {
   if (!Array.isArray(records) || !records.length) throw Error('Missing country list');
   const seen=new Set();
   return records.map(record=>{
-    const {id,zh,en,next}=record;
+    const {id,zh,en,regionLabel,next}=record;
     if (!/^[A-Z]{2}$/.test(id) || !ids.has(id) || seen.has(id)) {
       throw Error('Unknown or duplicate area '+id);
     }
     seen.add(id);
     checkText(zh,id);
     checkText(en,id);
+    if (regionLabel!==undefined) checkText(regionLabel,id);
     let current=rule(id,record);
     if (next) {
       const after=rule(id,next);
@@ -65,7 +66,7 @@ export function toAreas(records, ids, now=Date.now()) {
       }
       if (now>=from) current=after;
     }
-    return {id,title:en,customData:zh,...current,...appearance(id,current.policies,defaults,current.labels)};
+    return {id,title:en,customData:zh,regionLabel,...current,...appearance(id,current.policies,defaults,current.labels)};
   });
 }
 
