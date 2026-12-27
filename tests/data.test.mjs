@@ -39,7 +39,7 @@ test('validate current and future rules even before the transition',()=>{
   for (const bad of [
     {}, {policies:null}, {policies:'evisa'}, {policies:['typo']}, {policies:[null]},
     {policies:['evisa','evisa']}, {policies:['evisa'],labels:{us_visa:'oops'}},
-    {policies:[]}, {policies:[],note:'<oops>'}, {policies:['evisa'],fallbackNote:'<oops>'},
+    {policies:[],limitedUsVisa:true}, {policies:[],note:'<oops>'}, {policies:['evisa'],fallbackNote:'<oops>'},
     {policies:['evisa'],labels:[]}, {policies:['evisa'],labels:{evisa:' '}},
     {policies:['evisa'],limitedUsVisa:'false'},
     {policies:['evisa'],display:'visa_free'}, {policies:['evisa'],also:['on_arrival']}

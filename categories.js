@@ -50,7 +50,7 @@ function rule(id,source) {
       policies.some(key=>typeof key!=='string'||!Object.hasOwn(categories,key))) {
     throw Error('Check policies for '+id);
   }
-  if (!policies.length && !note) throw Error('Missing note for '+id);
+  if (!policies.length && limitedUsVisa && !note) throw Error('Missing note for '+id);
   if (typeof limitedUsVisa!=='boolean') throw Error('Check limitedUsVisa for '+id);
   if (!labels || typeof labels!=='object' || Array.isArray(labels)) throw Error('Check labels for '+id);
   if (note!=='') checkText(note,id);
