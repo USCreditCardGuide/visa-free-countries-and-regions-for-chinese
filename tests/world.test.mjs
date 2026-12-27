@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { world } from '../scripts/world.mjs';
-import { layoutDots,toAreas } from '../categories.js';
+import { layoutDots,toAreas,mapRegions } from '../categories.js';
 
 const {areas,points}=world();
 const rows=JSON.parse(readFileSync('countries.json','utf8'));
@@ -18,8 +18,34 @@ test('all current destinations map to real shapes, with overseas regions separat
   assert.notDeepEqual(points.VG,points.VI);
 });
 
-test('one independent, non-overlapping marker per listed small region at overview',()=>{
-  const locators=rows.filter(r=>points[r.id]).map(({id})=>({id,point:points[id],bounds:[0,0,1]}));
+test('every region has a Chinese and English name, independent of its policy',()=>{
+  const all=mapRegions(rows,new Set(Object.keys(areas)));
+  assert.equal(all.length,Object.keys(areas).length);
+  const known=new Map(rows.map(r=>[r.id,r]));
+  for (const a of all) {
+    assert.match(a.customData,/\p{Script=Han}/u,a.id);
+    assert.match(a.title,/[a-z]/i,a.id);
+    assert.notEqual(a.title,a.id);
+    const row=known.get(a.id);
+    if (row) {
+      assert.equal(a.display,row.display);
+      assert.equal(a.title,row.en);
+      assert.equal(a.customData,row.zh);
+    } else assert.equal(a.display,null);
+  }
+});
+test('adding or removing a policy changes the classification without orphaning a region',()=>{
+  const ids=new Set(['JP','SG','CA']);
+  const base={id:'CA',zh:'加拿大',en:'Canada',display:'visa_free'};
+  const [jp,sg,ca]=mapRegions([base],ids);
+  assert.deepEqual([jp.customData,jp.title,jp.display],['日本','Japan',null]);
+  assert.deepEqual([sg.customData,sg.title,sg.display],['新加坡','Singapore',null]);
+  assert.equal(ca.display,'visa_free');
+  const [custom]=mapRegions([{id:'JP',zh:'日本',en:'Japan',display:'evisa'}],ids);
+  assert.equal(custom.display,'evisa');
+});
+test('one independent, non-overlapping marker per small region at overview',()=>{
+  const locators=Object.entries(points).map(([id,point])=>({id,point,bounds:[0,0,1]}));
   for (const w of [280,312,352,382,520,728,1140,2200]) {
     const dots=layoutDots(locators,w,w/2754,4,4,1);
     assert.equal(new Set(dots.map(d=>d.id)).size,locators.length);

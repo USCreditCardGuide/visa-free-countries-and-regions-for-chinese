@@ -2,14 +2,19 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { contentTypes, maxBytes, mapAssets } from '../release.js';
-import { toAreas } from '../categories.js';
+import { mapRegions } from '../categories.js';
 import { world } from './world.mjs';
 
 const read=f=>readFileSync(f,'utf8');
 const files=Object.fromEntries(Object.keys(contentTypes).map(f=>[f,read(f)]));
 if (Buffer.byteLength(JSON.stringify(files))+512>maxBytes) throw Error('Release too large');
 const {areas,points}=world();
-const rows=toAreas(JSON.parse(files['countries.json']),new Set(Object.keys(areas)));
+const rows=mapRegions(JSON.parse(files['countries.json']),new Set(Object.keys(areas)));
+for (const a of rows) {
+  if (a.title===a.id || a.customData===a.id || !/\p{Script=Han}/u.test(a.customData)) {
+    throw Error('Check the bilingual region name for '+a.id);
+  }
+}
 rmSync('dist',{recursive:true,force:true});
 mkdirSync('dist/assets',{recursive:true});
 for (const file of [...Object.keys(files),'_headers']) copyFileSync(file,'dist/'+file);
@@ -33,4 +38,4 @@ const deps=[...new Set(Object.keys(bundle.metafile.inputs).filter(p=>p.startsWit
 const notices=deps.map(pkg=>pkg+'\n'+read('node_modules/'+pkg+'/LICENSE')).join('\n');
 asset('zoom','/*!\n'+notices+'*/\n'+bundle.outputFiles[0].text,'js');
 if (process.exitCode) console.error('Update the asset URLs in map.js, then deploy the new static assets before publishing.');
-console.log(rows.length,'colored regions,',rows.filter(r=>points[r.id]).length,'small-country markers.');
+console.log(rows.length,'named regions,',rows.filter(a=>a.display).length,'colored,',rows.filter(r=>points[r.id]).length,'small-country markers.');

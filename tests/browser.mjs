@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { strict as assert } from 'node:assert';
-import { categories } from '../categories.js';
+import { categories,mapRegions } from '../categories.js';
 
 async function until(test) {
   for (let i=0;i<100;i++) {
@@ -15,7 +15,11 @@ async function until(test) {
   throw Error('Map did not settle: ' + test);
 }
 const records = JSON.parse(readFileSync('countries.json'));
-const fills = Object.fromEntries(records.map(r=>[r.id,categories[r.display].color]));
+const asset=readFileSync('map.js','utf8').match(/assets\/world-[a-f0-9]+\.json/)[0];
+const world=JSON.parse(readFileSync(resolve('dist',asset)));
+const regions=mapRegions(records,new Set(Object.keys(world.areas)));
+const fills=Object.fromEntries(regions.map(r=>[r.id,r.color]));
+const names=new Map(regions.map(a=>[a.id,a.customData+(a.display?' · '+categories[a.display].title:'')+'\n'+a.title]));
 const csp = readFileSync('_headers','utf8').match(/Content-Security-Policy: (.*)/)[1];
 const root = resolve('dist');
 const types = {'.js':'application/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.css':'text/css','.svg':'image/svg+xml'};
@@ -54,12 +58,12 @@ try {
     const areas=frame.locator('path[data-id]');
     const markers=frame.locator('circle[data-id]');
     await areas.first().waitFor();
-    assert.equal(await areas.count(),records.length);
+    assert.equal(await areas.count(),regions.length);
+    assert.equal(await frame.locator('#country option').count(),regions.length+1);
     assert.deepEqual(await areas.evaluateAll(nodes=>Object.fromEntries(nodes.map(n=>[
       n.dataset.id,n.getAttribute('fill')
     ]))),fills);
-    const locations=JSON.parse(readFileSync(resolve(root,(readFileSync('map.js','utf8').match(/assets\/world-[a-f0-9]+\.json/))[0]))).points;
-    const expected=records.filter(r=>locations[r.id]).map(r=>r.id);
+    const expected=Object.keys(world.points);
     assert.equal(await markers.count(),expected.length);
     assert.equal(await frame.locator('[src*="vendor"],[href*="vendor"],#chartdiv line,#chartdiv polyline').count(),0);
     const checks=await markers.evaluateAll(nodes=>nodes.map(el=>{
@@ -69,16 +73,32 @@ try {
     }));
     for (const [id,hit,fill,x,y] of checks) {
       assert.equal(hit,id);
-      assert.equal(fill,fills[id]);
+      assert.equal(fill,regions.find(a=>a.id===id).display?fills[id]:'#B7C1CB');
       if (touch) {
         await page.touchscreen.tap(x,y);
         assert.equal(await frame.locator('#country').inputValue(),id);
+        assert.equal(await frame.locator('#tooltip').innerText(),names.get(id));
       }
     }
     if (!touch && checks.length) {
       const [id,,,x,y]=checks[0];
       await page.mouse.move(x,y);
-      assert.ok((await frame.locator('#tooltip').textContent()).includes(records.find(r=>r.id===id).zh));
+      assert.equal(await frame.locator('#tooltip').innerText(),names.get(id));
+    }
+    // Verify actual land targets separately from island dots, including
+    // a gray region and a colored one. The iframe starts at (0, 0).
+    for (const id of ['AU','BR','CA']) {
+      const pos=await frame.locator('path[data-id='+id+']').evaluate(n=>{
+        const b=n.getBoundingClientRect();
+        for (let j=1;j<10;j++) for (let i=1;i<10;i++) {
+          const x=Math.round(b.x+b.width*i/10),y=Math.round(b.y+b.height*j/10);
+          if (document.elementFromPoint(x,y)===n) return [x,y];
+        }
+      });
+      assert.ok(pos,id);
+      if (touch) await page.touchscreen.tap(...pos);
+      else await page.mouse.move(...pos);
+      assert.equal(await frame.locator('#tooltip').innerText(),names.get(id));
     }
     const first=areas.first();
     const width=(await first.boundingBox()).width;
@@ -120,7 +140,7 @@ try {
       }
     }
     assert.deepEqual(problems,[]);
-    console.log(touch?'Touch':'Desktop',records.length,'areas and',checks.length,'dots passed');
+    console.log(touch?'Touch':'Desktop',regions.length,'areas and',checks.length,'dots passed');
     await page.close();
   }
 } finally {

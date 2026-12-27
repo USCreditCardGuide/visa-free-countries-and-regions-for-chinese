@@ -1,4 +1,4 @@
-import { categories, toAreas, layoutDots } from './categories.js';
+import { categories, mapRegions, layoutDots } from './categories.js';
 import { select, zoom, zoomIdentity } from './assets/zoom-0ee65e2e168d.js';
 
 const worldUrl = './assets/world-ba4bd075dcc3.json';
@@ -74,22 +74,20 @@ function islandBounds(layer,path,[u,v]) {
 
 async function init() {
   const [world,records]=await Promise.all([data(worldUrl),data('./countries.json')]);
-  const rows=toAreas(records,new Set(Object.keys(world.areas)));
+  const rows=mapRegions(records,new Set(Object.keys(world.areas)));
   const areas=new Map(rows.map(a=>[a.id,a]));
   const land=add(svg,'g',{'fill-rule':'evenodd','stroke-linejoin':'round',stroke:'white'});
   const markers=add(svg,'g',{stroke:'white'}), drawing=add(svg,'g',{'pointer-events':'none'});
   const locators=[];
   for (const [id,d] of Object.entries(world.areas)) {
     const a=areas.get(id);
-    const node=add(land,'path',{d,fill:a?.color || (id==='AQ'?'#EBEDEF':'#DDE1E5'),
+    const node=add(land,'path',{d,fill:a.color,'data-id':id,
       'vector-effect':'non-scaling-stroke'});
-    if (!a) continue;
-    node.dataset.id=id;
     a.node=node;
     if (world.points[id]) {
       const point=world.points[id];
       locators.push({id,point,bounds:islandBounds(land,d,point)});
-      a.dot=add(markers,'circle',{'data-id':id,fill:a.color});
+      a.dot=add(markers,'circle',{'data-id':id,fill:a.display?a.color:'#B7C1CB'});
     }
   }
   for (const {title,color} of Object.values(categories)) {
@@ -122,7 +120,7 @@ async function init() {
       active=node;
       node.classList.add('active');
       const zh=document.createElement('strong'), en=document.createElement('span');
-      zh.textContent=a.customData+' · '+Object.values(categories).find(c=>c.color===a.color).title;
+      zh.textContent=a.display ? a.customData+' · '+categories[a.display].title : a.customData;
       en.textContent=a.title;
       tip.replaceChildren(zh,en);
       tip.hidden=false;
@@ -205,13 +203,12 @@ async function init() {
   }
   function pick(e,x,y) {
     const target=document.elementFromPoint(e.clientX,e.clientY);
-    const under=target?.dataset.id;
-    const touch=e.pointerType!=='mouse';
-    let id=under,distance=touch?22:10;
-    if (!under && target?.tagName==='path') distance=touch?8:4;
+    // Give actual land and dots priority. Only expand targets over water.
+    if (target?.dataset.id) return target.dataset.id;
+    let id,distance=e.pointerType==='mouse'?10:22;
     for (const dot of dots) {
       const d=Math.hypot(x-dot.x,y-dot.y);
-      if (d<distance && (!under || d<=dot.r+(touch?1:0))) {
+      if (d<distance) {
         id=dot.id; distance=d;
       }
     }

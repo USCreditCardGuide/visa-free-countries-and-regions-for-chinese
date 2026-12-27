@@ -4,13 +4,13 @@
 
 ## 地图和交互
 
-底图采用 Wikimedia Commons 的 [BlankMap-World.svg](https://commons.wikimedia.org/wiki/File:BlankMap-World.svg)（2026-12-13 版，Public Domain）。仓库保存压缩的原始 SVG。构建时解压并校验文件，只提取轮廓和原图自带的定位圆点，保留独立地区，忽略隐藏的重叠边界、脚本和样式。当前 139 个着色地区中有 49 个带圆点。全图上相邻圆点会略微错开，放大后逐渐移向实际岛屿。当轮廓大到足以辨认时，圆点自动隐藏。
+底图采用 Wikimedia Commons 的 [BlankMap-World.svg](https://commons.wikimedia.org/wiki/File:BlankMap-World.svg)（2026-12-13 版，Public Domain）。仓库保存压缩的原始 SVG。构建时解压并校验文件，只提取轮廓和原图自带的定位圆点，保留独立地区，忽略隐藏的重叠边界、脚本和样式。底图上 246 个国家和地区都可交互。139 个着色地区中有 49 个带圆点，107 个灰色地区中有 41 个带圆点。全图上相邻圆点会略微错开，放大后逐渐移向实际岛屿。当轮廓大到足以辨认时，圆点自动隐藏。
 
-D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起部署。鼠标悬停或轻点可看中英文名称和分类，点击加号可以绕选中的位置放大。导出包括带图例的 SVG、PNG、JPG 和单页 PDF。PDF 使用高清 JPG，以便保留中文图例。手绘标注仅保留在当前页面中，可随地图一起导出或打印。
+D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起部署。鼠标悬停或轻点轮廓、圆点可查看中英文名称。着色地区同时显示签证分类。灰色仅表示未收录分类。点击加号可以绕选中的位置放大。导出包括带图例的 SVG、PNG、JPG 和单页 PDF。PDF 使用高清 JPG，以便保留中文图例。手绘标注仅保留在当前页面中，可随地图一起导出或打印。
 
 ## 更新地图
 
-在 [countries.json](countries.json) 找到国家或地区对应的两位代码。每个地区保留一行。`zh` 和 `en` 用于悬停提示，`display` 决定颜色，`also` 保存旧图中的其他分类，不参与着色。需恢复为灰色的地区，移除相应行。
+在 [countries.json](countries.json) 找到国家或地区对应的两位代码。每个地区保留一行。`zh` 和 `en` 用于悬停提示，`display` 决定颜色，`also` 保存旧图中的其他分类，不参与着色。要给灰色地区着色，按相同格式添加一行。要恢复灰色，移除对应行即可。灰色地区的名称来自 [categories.js](categories.js) 的 regionNames，缺失时使用浏览器的 Intl.DisplayNames。
 
 | display | 图例 | 颜色 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ npm run test:browser
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-浏览器测试默认使用 /usr/bin/google-chrome，其他位置可通过 CHROME_BIN 指定。测试用独立页面模拟文章内嵌地图，核对着色、圆点触控、缩放复位、手绘与撤销、四种导出、手机布局和外站请求。
+浏览器测试默认使用 /usr/bin/google-chrome，其他位置可通过 CHROME_BIN 指定。测试用独立页面模拟文章内嵌地图，核对中英文名称、着色、圆点触控、缩放复位、手绘与撤销、四种导出、手机布局和外站请求。
 
 ## 自动发布
 
