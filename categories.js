@@ -4,7 +4,7 @@ export const categories = {
   on_arrival:    { title: '落地签', color: '#1C4FAF' },
   evisa:         { title: '简单电子签', color: '#52B9F4' },
   us_visa:       { title: '持美签免签', color: '#F2C333', optional: true },
-  us_green_card: { title: '持美国绿卡免签', color: '#008481', optional: true },
+  us_green_card: { title: '持美国绿卡免签', color: '#005B5C', optional: true },
   ca_visa:       { title: '持加签免签', color: '#D84E46', optional: true },
   schengen_visa: { title: '持申根签免签', color: '#8856C6', optional: true }
 };
