@@ -1,4 +1,4 @@
-// Use the actual map export, including its legend, dots and limited-visa stripes.
+// Render the actual interactive map and controls, including unchecked options.
 // All requests are fulfilled from the same verified build, with a fixed clock.
 import sharp from 'sharp';
 import { chromium } from 'playwright-core';
@@ -10,6 +10,16 @@ import { imageBudget, imageHeight, imageWidth, unpackPosters } from '../posters.
 
 const local = 'https://map.test/';
 const font = readFileSync('node_modules/@fontsource-variable/noto-sans-sc/files/noto-sans-sc-chinese-simplified-wght-normal.woff2');
+// Only the offline renderer sees this layout. Retain the site's own checkboxes,
+// swatches, labels and selected styles. Leave room for 1.91:1 center crops.
+const posterStyle = `
+  @font-face { font-family:MapLegend; src:url('/legend.woff2'); font-weight:100 900 }
+  header, footer, .filters small { display:none }
+  body { grid-template-rows:minmax(0,1fr) auto; padding:10px 0 17px }
+  #legend { zoom:1.3; font:500 16px/1.4 MapLegend; padding:4px 0 0; gap:2px; flex-direction:column }
+  .base-keys i { width:13px; height:13px }
+  .filters label { padding-inline:8px; gap:6px }
+`;
 const read = name=>readFileSync('dist/'+name);
 const files = new Map(Object.entries(contentTypes));
 for (const {path} of mapAssets(read('map.js').toString())) {
@@ -23,7 +33,10 @@ const times = new Set(records.filter(r=>r.next).map(r=>Date.parse(r.next.from)).
 const posters = [];
 const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome'});
 try {
-  const page = await browser.newPage({viewport:{width:880,height:700},locale:'zh-CN',serviceWorkers:'block'});
+  const page = await browser.newPage({
+    viewport:{width:imageWidth/2,height:imageHeight/2},deviceScaleFactor:4,
+    locale:'zh-CN',serviceWorkers:'block'
+  });
   await page.route('**/*',route=>{
     const url = route.request().url();
     if (url===local+'legend.woff2') return route.fulfill({body:font,contentType:'font/woff2'});
@@ -39,65 +52,36 @@ try {
     previous = signature;
     await page.clock.setFixedTime(t);
     await page.goto(local);
+    await page.addStyleTag({content:posterStyle});
     await page.locator('#chartdiv.home').waitFor();
+    // Wait for the bundled Chinese font and the map's ResizeObserver.
+    assert.ok(await page.evaluate(async ()=>(await document.fonts.load('500 16px MapLegend')).length));
+    await page.waitForFunction(()=>{
+      const svg=document.querySelector('#chartdiv');
+      return svg.viewBox.baseVal.width===svg.clientWidth && svg.viewBox.baseVal.height===svg.clientHeight;
+    });
     const colors = await page.locator('#chartdiv path[data-id]').evaluateAll(nodes=>
       Object.fromEntries(nodes.map(n=>[n.dataset.id,n.getAttribute('fill')])));
     assert.deepEqual(colors,Object.fromEntries(rows.map(a=>[a.id,a.color])));
-    assert.deepEqual(await page.locator('#legend :checked').evaluateAll(els=>els.map(e=>e.value)),defaultConditions);
-    await page.locator('#download').click();
-    const ready = page.waitForEvent('download');
-    await page.locator('[data-action="svg"]').click();
-    const source = readFileSync(await (await ready).path(),'utf8');
-    const used = new Set(rows.map(a=>a.display));
-    const labels = Object.entries(categories).filter(([key])=>used.has(key)).map(([,c])=>c.legend || c.title);
-    const raster = await page.evaluate(async ({source,labels})=>{
-      // Use the pinned Chinese glyphs even on a runner without CJK system fonts.
-      const face = await new FontFace('MapLegend','url("/legend.woff2")',{weight:'100 900'}).load();
-      document.fonts.add(face);
-      const root = new DOMParser().parseFromString(source,'image/svg+xml').documentElement;
-      const keys = [...root.querySelectorAll(':scope > circle,:scope > text')];
-      const captions = keys.filter(k=>k.localName==='text');
-      if (captions.length!==labels.length || captions.some(k=>!labels.includes(k.textContent))) {
-        throw Error('Unexpected map legend');
-      }
-      const canvas=document.createElement('canvas');
-      canvas.width=Number(root.getAttribute('width'));
-      canvas.height=Number(root.getAttribute('height'));
-      const ctx=canvas.getContext('2d');
-      for (const key of keys) key.remove();
-      const svg = new Blob([new XMLSerializer().serializeToString(root)],{type:'image/svg+xml'});
-      const map = new Image();
-      map.src=URL.createObjectURL(svg);
-      await map.decode();
-      URL.revokeObjectURL(map.src);
-      ctx.drawImage(map,0,0);
-      // Reuse the exported swatches, positions and captions, scaling just the legend.
-      const swatches = keys.filter(k=>k.localName==='circle');
-      if (swatches.length!==captions.length) throw Error('Unexpected map swatches');
-      const x=canvas.width/2, y=Number(swatches[0]?.getAttribute('cy') || 0);
-      const oneLine=swatches.every(s=>Number(s.getAttribute('cy'))===y);
-      const scale=swatches.length && oneLine ? Math.min(1.55,0.89*x/(x-Number(swatches[0].getAttribute('cx'))+24)) : 1;
-      ctx.translate(x,y);
-      ctx.scale(scale,scale);
-      ctx.translate(-x,-y);
-      for (const key of keys) {
-        const coord=name=>Number(key.getAttribute(name));
-        ctx.fillStyle=key.getAttribute('fill');
-        if (key.localName==='circle') {
-          ctx.beginPath();
-          ctx.arc(coord('cx'),coord('cy'),coord('r'),0,2*Math.PI);
-          ctx.fill();
-        } else {
-          ctx.font='450 '+coord('font-size')+'px MapLegend';
-          ctx.fillText(key.textContent,coord('x'),coord('y'));
+    const legend=await page.locator('#legend .base-keys span, #legend .filters label').evaluateAll(nodes=>{
+      const bottom=(innerHeight+innerWidth/1.91)/2;
+      return nodes.map(node=>{
+        const box=node.querySelector('input');
+        const marker=box || node.querySelector('i');
+        const rect=node.getBoundingClientRect();
+        if (!marker?.checkVisibility() || rect.left<0 || rect.right>innerWidth || rect.bottom>bottom) {
+          throw Error('Hidden or cropped legend entry: '+node.textContent);
         }
-      }
-      return canvas.toDataURL('image/png').split(',')[1];
-    },{source,labels});
-    // Keep the whole legend in a widescreen preview, even if it is center-cropped to 1.91:1.
-    const bytes = await sharp(Buffer.from(raster,'base64'))
-      .resize(imageWidth-48,imageHeight-56,{fit:'contain',background:'#fff'})
-      .extend({top:28,bottom:28,left:24,right:24,background:'#fff'})
+        return [node.innerText.trim(),box?.value ?? null,box?.checked ?? null];
+      });
+    });
+    assert.deepEqual(legend,[
+      ...Object.values(categories).filter(c=>!c.optional).map(c=>[c.legend || c.title,null,null]),
+      ...Object.entries(categories).filter(([,c])=>c.optional).map(([key,c])=>[c.title,key,defaultConditions.includes(key)])
+    ]);
+    const raster=await page.screenshot({animations:'disabled'});
+    const bytes = await sharp(raster)
+      .resize(imageWidth,imageHeight)
       .flatten({background:'#fff'})
       .png({palette:true,dither:0,effort:7,compressionLevel:9}).toBuffer();
     const png=bytes.toString('base64');
