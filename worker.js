@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { allowed, audience, contentTypes, maxBytes, route } from './release.js';
+import { imageBudget, imagePath, posterResponse, unpackPosters } from './posters.js';
 
 const issuer = 'https://token.actions.githubusercontent.com';
 const keys = createRemoteJWKSet(new URL(issuer + '/.well-known/jwks'), {timeoutDuration: 6000});
@@ -10,18 +11,22 @@ async function publish(request, env) {
   const auth = request.headers.get('Authorization');
   if (request.url !== route || !auth?.startsWith('Bearer ') || auth.length>12000) return deny();
   const size = Number(request.headers.get('Content-Length'));
-  if (!size || size > maxBytes || request.headers.get('Content-Encoding')) return deny();
+  if (!size || size > maxBytes+imageBudget || request.headers.get('Content-Encoding')) return deny();
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength !== size) return deny();
-  let update, body;
+  let update, body, blobs;
   try {
     const {payload} = await jwtVerify(auth.slice(7),keys,{
       issuer, algorithms:['RS256'], audience:await audience(bytes),
       maxTokenAge:'3 minutes', requiredClaims:['exp','iat','sha','repository_id','workflow_ref']
     });
-    body = new TextDecoder('utf-8',{fatal:true}).decode(bytes);
-    update = JSON.parse(body);
+    const {posters, ...release} = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    update = release;
     if (!allowed(payload, update)) return deny();
+    const result = await unpackPosters(posters, JSON.parse(update.files['countries.json']));
+    blobs = result.blobs;
+    body = JSON.stringify({...update,frames:result.frames});
+    if (new TextEncoder().encode(body).length>maxBytes) return deny();
   } catch {
     return deny();
   }
@@ -29,7 +34,9 @@ async function publish(request, env) {
   if (prior && Number(prior.number) >= Number(update.number)) {
     return prior.sha === update.sha ? version({sha:prior.sha}) : new Response('Superseded', {status:409});
   }
-  // One write publishes all app files together. No request can supply a storage key.
+  // Stage immutable PNGs first. A failed upload leaves the active release intact.
+  for (const [key, image] of blobs) await env.RELEASES.put(key,image);
+  // Only the manifest update makes the new map and its image timeline visible.
   await env.RELEASES.put('current',body);
   return version({sha:update.sha});
 }
@@ -40,11 +47,12 @@ export default {
     if (path === '/_publish' && request.method === 'POST') return publish(request, env);
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405});
     const file = path === '/' ? 'index.html' : path.slice(1);
-    if (path !== '/version' && !Object.hasOwn(contentTypes,file)) return env.ASSETS.fetch(request);
+    if (path !== '/version' && path !== imagePath && !Object.hasOwn(contentTypes,file)) return env.ASSETS.fetch(request);
 
     let active;
     try { active = await env.RELEASES.get('current','json'); }
     catch { console.warn('Release unavailable, using static assets'); }
+    if (path === imagePath) return posterResponse(request,env,active);
     if (path === '/version') {
       return version(active ? {sha:active.sha,run:active.run} : {baseline:'JSFiddle 452'});
     }

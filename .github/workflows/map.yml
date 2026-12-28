@@ -20,6 +20,22 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run test:browser
+      - name: Render the default map and scheduled PNGs
+        run: |
+          if ! fc-match 'Noto Sans CJK SC' | grep -q 'Noto Sans CJK SC'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          fc-match 'Noto Sans CJK SC' | grep -q 'Noto Sans CJK SC'
+          npm run poster
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        with:
+          name: posters-${{ github.sha }}
+          path: build/posters.json
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
   publish:
     if: github.repository == 'USCreditCardGuide/visa-free-countries-and-regions-for-chinese' && github.ref == 'refs/heads/master' && github.event_name == 'push'
     needs: verify
@@ -38,6 +54,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: posters-${{ github.sha }}
+          path: build
       - name: Check master head
         id: current
         run: |

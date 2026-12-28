@@ -37,6 +37,12 @@ D3 Zoom 负责平移和缩放。缩放库、许可和地图数据随站点一起
 - 已确认生效日的规则可放入 `next`。`from` 必须包含目的地当地时区，`policies` 填生效后的全部入境方式。届时整条规则替换，仍需保留的标签、备注和 `limitedUsVisa` 也要写进 `next`。页面初始加载、切回页面、到期后一分钟内都会检查。普通文本中的日期不会触发自动变色。到期后核实最新公告，可把生效后的规则移到当前字段，移除用完的 `next`。
 - 逐条查证政策，适用条件写在备注中，来源可记在提交说明里。下方核对记录保留当时的判断。提交到 `master` 后自动测试和发布，无需另改测试文件。新增签证类别或变更显示逻辑时才需要同步调整代码和相应测试。
 
+## 自动更新的 PNG
+
+文章配图使用固定地址 [https://visa.uscreditcardguide.com/map.png](https://visa.uscreditcardguide.com/map.png)。图片为 1600 × 900，使用交互地图初始状态和当前图例，不受读者的勾选和缩放影响。只需维护 `countries.json`，不用手动导出或改图片链接。
+
+构建时用本地 Chrome 导出 SVG，保留底图、圆点和斜纹，放大图例后转成 PNG。除当前图片外，按 `next.from` 中的时区预生成各个会改变默认配色的版本。只改备注或其他证件的可用范围时，如果默认地图没有变化，就复用同一张图。Worker 按请求时刻选择已生成的静态文件。ETag 取自图片内容，以便同一链接在切换后返回新图。外部平台自行缓存的副本可能延迟刷新。
+
 ## 文章文字版
 
 WordPress 插件 USCCG Visa Policy List 从地图正式发布的 `countries.json` 同步数据，短代码为 `[visa_policy_list]`。原有目的地只改政策字段即可。每个底图区域都有 `continent`，可选 `asia`、`europe`、`north-america`、`south-america`、`africa`、`oceania`、`antarctica`。除护照签发地中国大陆外，所有目的地都在各洲正文中按英文名排序。
@@ -109,16 +115,19 @@ WordPress 插件 USCCG Visa Policy List 从地图正式发布的 `countries.json
 npm ci --ignore-scripts
 npm run check
 npm run test:browser
+npm run poster
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
 浏览器测试默认使用 /usr/bin/google-chrome，其他位置可通过 CHROME_BIN 指定。测试读取实际数据，检查字段格式、地区代码、规则切换、弹窗及各证件组合的着色，并用独立示例验证多标签、特殊填色和定时切换。测试还覆盖圆点触控、缩放复位、手绘与撤销、四种导出、打印、手机布局和外站请求。自动检查无法判断入境政策本身是否正确。
 
+`npm run poster` 需要先构建地图并安装中文字体（Ubuntu 可用 fonts-noto-cjk）。它生成当前的 `dist/map.png` 和供同次发布使用的 `build/posters.json`，两者均不需要提交。
+
 ## 自动发布
 
 合入 master 后，[GitHub Actions](https://github.com/USCreditCardGuide/visa-free-countries-and-regions-for-chinese/actions/workflows/map.yml) 先运行数据检查和浏览器测试。测试通过后单独的发布任务核对 master 仍指向该提交，再使用 GitHub OIDC 短期凭证上传。Worker 核对签发方、仓库及所有者 ID、工作流、提交、分支和文件摘要。PR 和手动运行只执行检查。GitHub 无需保存 Cloudflare 账号权限。
 
-自动发布覆盖 index.html、map.js、categories.js、style.css 和 countries.json。发布前先核对线上两份静态资源和文件名内的摘要。五个应用文件作为一个版本写入隔离的 Workers KV。发布后对照线上各文件和提交号，可以从 [版本信息](https://visa.uscreditcardguide.com/version) 查到对应的 Git 提交与运行 ID。节点间缓存更新需要一点时间。
+自动发布覆盖 index.html、map.js、categories.js、style.css、countries.json 和 map.png。发布前先核对线上两份静态资源和文件名内的摘要。Worker 按内容摘要写入 PNG，再一次性切换五个应用文件和图片索引。普通地图请求无需读取图片。发布后对照线上各文件、当前 PNG 的摘要和提交号，可以从 [版本信息](https://visa.uscreditcardguide.com/version) 查到对应的 Git 提交与运行 ID。节点间缓存更新需要一点时间。
 
 ## 静态资源和恢复
 
@@ -126,9 +135,9 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 1. 在原有 Worker 的静态资源中加入新版 dist/assets 文件，保留线上仍在用的旧资源。确认新文件能以正确类型获取。
 2. 合入 master，等待自动发布和线上验证。核对 /version、桌面和移动端。
-3. 用已验证版本的 dist 更新整套静态资源作为 KV 故障时的备用页面。保留上一版 Cloudflare 部署供回退。
+3. 运行 npm run poster，用已验证版本的 dist 更新整套静态资源作为 KV 故障时的备用页面和图片。保留上一版 Cloudflare 部署供回退。
 
-Worker 名称为 usccg-visa-map。模块为 build/worker.mjs，静态目录 dist 绑定为 ASSETS，KV 命名空间 usccg-visa-map-releases 绑定为 RELEASES。配置 run_worker_first 为 /、/index.html、/map.js、/style.css、/countries.json、/categories.js。保留 _headers 规则。
+Worker 名称为 usccg-visa-map。模块为 build/worker.mjs，静态目录 dist 绑定为 ASSETS，KV 命名空间 usccg-visa-map-releases 绑定为 RELEASES。配置 run_worker_first 为 /、/index.html、/map.js、/style.css、/countries.json、/categories.js、/map.png。保留 _headers 规则。
 
 回退应用修改用 git revert 合入 master 并重新发布，保留后续其他人的修改。若涉及底图或缩放库，先恢复同时含两套资源的 Cloudflare 部署，等旧版应用重新发布并验证后再切换静态备用页。单独回退 Worker 不会撤销 KV 中的应用版本。
 

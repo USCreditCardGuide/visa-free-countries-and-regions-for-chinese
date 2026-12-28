@@ -2,15 +2,18 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { audience, contentTypes, maxBytes, ref, repo, route, mapAssets } from '../release.js';
+import { digest, frameAt, imageBudget, imagePath, unpackPosters } from '../posters.js';
 
 const env = process.env;
 if (env.GITHUB_REPOSITORY !== repo || env.GITHUB_REF !== ref || env.GITHUB_EVENT_NAME !== 'push') {
   throw Error('Only master pushes can publish');
 }
 const files = Object.fromEntries(Object.keys(contentTypes).map(f => [f,readFileSync(f,'utf8')]));
-const body = JSON.stringify({sha:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,number:env.GITHUB_RUN_NUMBER,files});
+const posters=JSON.parse(readFileSync('build/posters.json','utf8'));
+const {frames}=await unpackPosters(posters,JSON.parse(files['countries.json']));
+const body = JSON.stringify({sha:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,number:env.GITHUB_RUN_NUMBER,files,posters});
 const bytes=new TextEncoder().encode(body);
-if (bytes.length>maxBytes) throw Error('Release too large');
+if (bytes.length>maxBytes+imageBudget) throw Error('Release too large');
 // Don't switch readers to a build whose immutable basemap or zoom library
 // hasn't been staged on the same origin yet.
 for (const {path,hash} of mapAssets(files['map.js'])) {
@@ -40,7 +43,10 @@ for(let attempt=0; attempt<25; attempt++) {
       const res=await fetch(origin+'/'+(f==='index.html'?'':f), {signal:AbortSignal.timeout(8000)});
       return res.ok && res.headers.get('X-Map-Revision')===env.GITHUB_SHA && (await res.text())===files[f];
     }));
-    if (checks.every(Boolean)) {
+    const png=await fetch(origin+imagePath,{redirect:'error',signal:AbortSignal.timeout(12000)});
+    if (checks.every(Boolean) && png.ok && png.headers.get('Content-Type')==='image/png' &&
+        png.headers.get('X-Map-Revision')===env.GITHUB_SHA &&
+        await digest(await png.arrayBuffer())===frameAt(frames).hash) {
       console.log('Verified published version '+env.GITHUB_SHA);
       process.exit(0);
     }
