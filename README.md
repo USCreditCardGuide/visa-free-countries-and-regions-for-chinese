@@ -121,7 +121,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 浏览器测试默认使用 /usr/bin/google-chrome，其他位置可通过 CHROME_BIN 指定。测试读取实际数据，检查字段格式、地区代码、规则切换、弹窗及各证件组合的着色，并用独立示例验证多标签、特殊填色和定时切换。测试还覆盖圆点触控、缩放复位、手绘与撤销、四种导出、打印、手机布局和外站请求。自动检查无法判断入境政策本身是否正确。
 
-`npm run poster` 需要先构建地图并安装中文字体（Ubuntu 可用 fonts-noto-cjk）。它生成当前的 `dist/map.png` 和供同次发布使用的 `build/posters.json`，两者均不需要提交。
+`npm run poster` 需要先构建地图。中文图例使用随开发依赖安装的 Noto Sans SC，线上网页不加载该字体。命令生成当前的 `dist/map.png` 和供同次发布使用的 `build/posters.json`，两者均不需要提交。
 
 ## 自动发布
 
